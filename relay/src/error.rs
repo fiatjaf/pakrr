@@ -93,9 +93,8 @@ impl From<dht::PublishError> for Error {
         match error {
             dht::PublishError::Timeout
             | dht::PublishError::NoClosestNodes
-            | dht::PublishError::ErrorResponse { .. } => {
-                Self::new(StatusCode::INTERNAL_SERVER_ERROR, error)
-            }
+            | dht::PublishError::ErrorResponse { .. }
+            | dht::PublishError::Other(_) => Self::new(StatusCode::INTERNAL_SERVER_ERROR, error),
             dht::PublishError::NotMostRecent => Self::new(StatusCode::CONFLICT, error),
         }
     }

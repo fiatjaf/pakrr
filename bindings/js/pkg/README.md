@@ -43,7 +43,7 @@ console.log('Records:', resolved?.records ?? 'No packet found');
 
 - **`Client`** - Publish and resolve packets via Pubky relays
 - **`ResolvePolicy`** - Select cache-only, cache-first, or network-only resolution
-- **`Keypair`** - Generate and manage Ed25519 keypairs
+- **`Keypair`** - Generate and manage secp256k1 keypairs
 - **`SignedPacket`** - Build and sign DNS packets
 - **`Utils`** - Utility functions for validation
 

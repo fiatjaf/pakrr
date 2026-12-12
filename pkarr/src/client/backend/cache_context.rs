@@ -1,5 +1,6 @@
 use crate::{SignedPacket, Timestamp};
 
+#[cfg(relays)]
 const HTTP_DATE_SECOND_MICROS: u64 = 1_000_000;
 
 /// Cached packet floor and local TTL bounds used during cache-first resolution.
@@ -56,6 +57,7 @@ impl<'a> CacheContext<'a> {
     ///
     /// HTTP dates have one-second precision, so subtracting only one microsecond
     /// could serialize to the same `If-Modified-Since` value as the cached packet.
+    #[cfg(relays)]
     pub(super) fn relay_request_lower_bound(self) -> Option<Timestamp> {
         self.cached?
             .timestamp()
@@ -106,6 +108,7 @@ mod tests {
         );
     }
 
+    #[cfg(relays)]
     #[test]
     fn relay_request_lower_bound_uses_previous_http_second() {
         let timestamp =

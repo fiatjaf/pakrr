@@ -4,8 +4,9 @@
 
 [![Crates.io](https://img.shields.io/crates/v/pkarr)](https://crates.io/crates/pkarr) [![Documentation](https://docs.rs/pkarr/badge.svg)](https://docs.rs/pkarr) [![License](https://img.shields.io/badge/license-MIT-purple)](./LICENSE)
 
-PKARR turns Ed25519 public keys into domain names that you truly own. Publish
-DNS records to the Mainline DHT without relying on a registrar or platform.
+PKARR turns secp256k1 (BIP340 x-only) public keys into domain names that you
+truly own. Publish DNS records to a Mainline-style DHT without relying on a
+registrar or platform.
 
 Where we are going, this https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy resolves everywhere!
 
@@ -87,7 +88,7 @@ Blockchain domains introduce artificial scarcity, transaction fees, and chain de
 <details>
 <summary><strong>Why not GNU Name System?</strong></summary>
 
-GNS is sophisticated but requires the full GNU net stack. PKARR takes a minimalist approach: leverage existing infrastructure (Mainline DHT) and leave advanced features to application layers. Both use Ed25519, so migration paths exist.
+GNS is sophisticated but requires the full GNU net stack. PKARR takes a minimalist approach: leverage existing infrastructure (Mainline-style DHT) and leave advanced features to application layers. Both are key-based, so migration paths exist.
 </details>
 
 <details>

@@ -2,7 +2,7 @@
 
 use crate::{Keypair, PublicKey};
 use bytes::{Bytes, BytesMut};
-use ed25519_dalek::{Signature, SignatureError, PUBLIC_KEY_LENGTH, SIGNATURE_LENGTH};
+use k256::schnorr::{Error as SignatureError, Signature};
 use self_cell::self_cell;
 use simple_dns::{
     rdata::{RData, A, AAAA, HTTPS, SVCB, TXT},
@@ -135,6 +135,9 @@ impl SignedPacketBuilder {
 }
 
 const DOT: char = '.';
+
+const PUBLIC_KEY_LENGTH: usize = 32;
+const SIGNATURE_LENGTH: usize = 64;
 
 // Signed packet layout: <public key><signature><timestamp><encoded DNS packet>.
 // Persistent storage adds another timestamp (last_seen) before the signed packet.
@@ -640,13 +643,18 @@ impl Display for SignedPacket {
         let timestamp = self.timestamp();
         let http_date = timestamp.format_http_date();
         let date_label = http_date.as_deref().unwrap_or("(outside HTTP date range)");
+        let signature = self
+            .signature()
+            .to_bytes()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
 
         write!(
             f,
-            "SignedPacket ({}):\n    last_seen: {} seconds ago\n    timestamp: {timestamp} {date_label},\n    signature: {}\n    records:\n",
+            "SignedPacket ({}):\n    last_seen: {} seconds ago\n    timestamp: {timestamp} {date_label},\n    signature: {signature}\n    records:\n",
             self.public_key(),
             self.elapsed(),
-            self.signature(),
         )?;
 
         for answer in &self.packet().answers {
@@ -1112,8 +1120,9 @@ mod tests {
     fn deserialize_rejects_invalid_public_key() {
         let packet = SignedPacket::builder().sign(&Keypair::random()).unwrap();
         let mut bytes = packet.serialize();
-        // This encoding is not a valid Ed25519 public key.
-        bytes[TIMESTAMP_LENGTH..TIMESTAMP_LENGTH + PUBLIC_KEY_LENGTH].fill(2);
+        // `0xff..ff` is larger than the secp256k1 field modulus, so it cannot
+        // be decompressed into an x-only public key.
+        bytes[TIMESTAMP_LENGTH..TIMESTAMP_LENGTH + PUBLIC_KEY_LENGTH].fill(0xff);
 
         assert_eq!(
             SignedPacket::deserialize(&bytes).unwrap_err(),

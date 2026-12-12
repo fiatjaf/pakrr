@@ -1,15 +1,13 @@
-use ed25519_dalek::Signature;
 use futures_lite::{Stream, StreamExt};
+use k256::schnorr::Signature;
 use mainline::{
-    async_dht::{AsyncDht, GetMutableDetailed},
+    async_dht::{AsyncDht, GetStream},
     Dht, MutableItem,
 };
 
 use crate::{PublicKey, SignedPacket, StoredNodeCount, Timestamp};
 
-use super::{
-    DhtConfig, DhtInfo, PublishError, ResolveError, ResolveOutcome, ResolveReport, ResolveResponse,
-};
+use super::{DhtConfig, DhtInfo, PublishError, ResolveError, ResolveOutcome, ResolveResponse};
 
 /// Pkarr DHT client.
 #[derive(Clone, Debug)]
@@ -32,15 +30,19 @@ impl DhtClient {
     ///
     /// A [`StoredNodeCount`] with the number of DHT nodes that acknowledged
     /// storing the packet.
+    ///
+    /// The underlying DHT implementation only reports success, not how many
+    /// nodes acknowledged the write. A successful put implies at least one
+    /// node stored the packet, so this returns `1`.
     pub async fn publish(
         &self,
         signed_packet: &SignedPacket,
     ) -> Result<StoredNodeCount, PublishError> {
-        Ok(self
-            .inner
+        self.inner
             .put_mutable(mutable_item_from_signed_packet(signed_packet), None)
-            .await?
-            .stored_at)
+            .await?;
+
+        Ok(1)
     }
 
     /// Resolve signed packets newer than the given timestamp.
@@ -56,11 +58,11 @@ impl DhtClient {
             .filter_map(|item| signed_packet_from_mutable_item(&item).ok())
     }
 
-    /// Resolve signed packets newer than the given timestamp and return query diagnostics.
+    /// Resolve signed packets newer than the given timestamp.
     ///
     /// The first valid signed packet, if any, is available immediately from
     /// the returned [`ResolveResponse`]. Completing the response returns the
-    /// most recent valid signed packet or a resolve error with diagnostics.
+    /// most recent valid signed packet or a resolve error.
     ///
     /// BEP44 sequence numbers define mutable-item freshness. If a mutable item
     /// with a higher sequence number is not a valid signed packet, that item is
@@ -73,12 +75,12 @@ impl DhtClient {
         more_recent_than: Option<Timestamp>,
     ) -> ResolveResponse {
         let more_recent_than = more_recent_than.map(|timestamp| timestamp.as_u64() as i64);
-        let mut detailed =
-            self.inner
-                .get_mutable_detailed(public_key.as_bytes(), None, more_recent_than);
+        let mut items = self
+            .inner
+            .get_mutable(public_key.as_bytes(), None, more_recent_than);
 
         let mut highest_seq = None;
-        while let Some(item) = detailed.items.next().await {
+        while let Some(item) = items.next().await {
             let seq = item.seq();
             // BEP44 sequence numbers define the mutable item's freshness.
             // A newer item that is not a valid signed packet still supersedes
@@ -89,24 +91,25 @@ impl DhtClient {
                     let most_recent = packet.clone();
                     return ResolveResponse::new(
                         Some(packet),
-                        finish_resolve(detailed, Some(most_recent), highest_seq),
+                        finish_resolve(items, Some(most_recent), highest_seq),
                     );
                 }
             }
         }
 
-        ResolveResponse::new(None, finish_resolve(detailed, None, highest_seq))
+        ResolveResponse::new(None, finish_resolve(items, None, highest_seq))
     }
 
     /// Return information about the underlying DHT node.
     pub async fn info(&self) -> DhtInfo {
         let info = self.inner.info().await;
+        let estimate = info.dht_size_estimate();
 
         DhtInfo::new(
             info.local_addr(),
             info.public_address(),
             info.firewalled(),
-            info.dht_size_estimate(),
+            (estimate.size, estimate.std_dev),
         )
     }
 }
@@ -127,7 +130,7 @@ fn signed_packet_from_mutable_item(
 ) -> Result<SignedPacket, crate::errors::SignedPacketVerifyError> {
     let public_key = PublicKey::try_from(i.key())?;
     let seq = i.seq() as u64;
-    let signature: Signature = i.signature().into();
+    let signature = Signature::try_from(i.signature())?;
 
     Ok(SignedPacket {
         inner: crate::types::signed_packet::Inner::try_from_parts(
@@ -141,11 +144,11 @@ fn signed_packet_from_mutable_item(
 }
 
 async fn finish_resolve(
-    mut detailed: GetMutableDetailed,
+    mut items: GetStream<MutableItem>,
     mut most_recent: Option<SignedPacket>,
     mut highest_seq: Option<i64>,
 ) -> ResolveOutcome {
-    while let Some(item) = detailed.items.next().await {
+    while let Some(item) = items.next().await {
         let seq = item.seq();
         if seq >= highest_seq.unwrap_or(seq) {
             highest_seq = Some(seq);
@@ -162,25 +165,20 @@ async fn finish_resolve(
         }
     }
 
-    let report = ResolveReport::new(detailed.outcome.recv().await);
-    let most_recent = completed_resolve_result(most_recent, highest_seq, &report);
+    let most_recent = completed_resolve_result(most_recent, highest_seq);
 
-    ResolveOutcome {
-        most_recent,
-        report,
-    }
+    ResolveOutcome { most_recent }
 }
 
 fn completed_resolve_result(
     most_recent: Option<SignedPacket>,
     highest_seq: Option<i64>,
-    report: &ResolveReport,
 ) -> Result<SignedPacket, ResolveError> {
     let Some(most_recent) = most_recent else {
         return Err(if let Some(seq) = highest_seq {
             ResolveError::InvalidSignedPacket { seq }
         } else {
-            ResolveError::from(report.clone())
+            ResolveError::NotFound
         });
     };
 
@@ -202,18 +200,6 @@ mod tests {
 
     use crate::{Keypair, SignedPacket};
 
-    fn report(outcome: mainline::GetMutableOutcome) -> super::ResolveReport {
-        super::ResolveReport::new(outcome)
-    }
-
-    fn healthy_report() -> super::ResolveReport {
-        report(mainline::GetMutableOutcome {
-            queried: 20,
-            values: 1,
-            ..Default::default()
-        })
-    }
-
     #[test]
     fn signed_packet_converts_to_mutable_item() {
         let keypair = Keypair::random();
@@ -230,8 +216,9 @@ mod tests {
         let item = super::mutable_item_from_signed_packet(&signed_packet);
         let seq = signed_packet.timestamp().as_u64() as i64;
 
+        let signing_key = mainline::SigningKey::from_slice(&keypair.secret_key()).unwrap();
         let expected = MutableItem::new(
-            keypair.secret_key().into(),
+            &signing_key,
             &signed_packet.packet().build_bytes_vec_compressed().unwrap(),
             seq,
             None,
@@ -253,11 +240,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            super::completed_resolve_result(
-                Some(signed_packet.clone()),
-                Some(10),
-                &healthy_report()
-            ),
+            super::completed_resolve_result(Some(signed_packet.clone()), Some(10)),
             Ok(signed_packet)
         );
     }
@@ -275,7 +258,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            super::completed_resolve_result(Some(signed_packet), Some(11), &healthy_report()),
+            super::completed_resolve_result(Some(signed_packet), Some(11)),
             Err(super::ResolveError::InvalidSignedPacket { seq: 11 })
         );
     }
@@ -283,20 +266,16 @@ mod tests {
     #[test]
     fn completed_resolve_result_reports_invalid_signed_packet_without_valid_packet() {
         assert_eq!(
-            super::completed_resolve_result(None, Some(11), &healthy_report()),
+            super::completed_resolve_result(None, Some(11)),
             Err(super::ResolveError::InvalidSignedPacket { seq: 11 })
         );
     }
 
     #[test]
-    fn completed_resolve_result_classifies_report_without_any_packet() {
+    fn completed_resolve_result_without_any_packet_is_not_found() {
         assert_eq!(
-            super::completed_resolve_result(
-                None,
-                None,
-                &report(mainline::GetMutableOutcome::default())
-            ),
-            Err(super::ResolveError::NoNodesQueried)
+            super::completed_resolve_result(None, None),
+            Err(super::ResolveError::NotFound)
         );
     }
 }

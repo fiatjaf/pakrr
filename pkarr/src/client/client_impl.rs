@@ -44,10 +44,7 @@ impl Client {
         let relay: Option<Backend> = None;
 
         #[cfg(dht)]
-        let dht = config
-            .dht
-            .map(|dht| Backend::dht(dht, config.dht_report_policy))
-            .transpose()?;
+        let dht = config.dht.map(Backend::dht).transpose()?;
         #[cfg(not(dht))]
         let dht: Option<Backend> = None;
 

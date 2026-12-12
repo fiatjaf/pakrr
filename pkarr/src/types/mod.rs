@@ -7,7 +7,7 @@ pub(crate) mod signed_packet;
 #[cfg(feature = "signed_packet")]
 mod timestamp;
 
-pub use keys::{Keypair, PublicKey};
+pub use keys::{Keypair, PublicKey, SecretKey};
 pub use resolve_policy::ResolvePolicy;
 #[cfg(feature = "signed_packet")]
 pub use signed_packet::{SignedPacket, SignedPacketBuilder};
@@ -20,7 +20,7 @@ pub type StoredNodeCount = u32;
 
 /// Exported type errors.
 pub mod errors {
-    pub use super::keys::PublicKeyError;
+    pub use super::keys::{PublicKeyError, SecretKeyError};
 
     #[cfg(feature = "signed_packet")]
     pub use super::signed_packet::{SignedPacketBuildError, SignedPacketVerifyError};

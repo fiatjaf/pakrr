@@ -94,6 +94,7 @@ impl From<crate::dht::PublishError> for PublishError {
                 PublishError::Rejected { code, description }
             }
             crate::dht::PublishError::NotMostRecent => PublishError::NotMostRecent,
+            crate::dht::PublishError::Other(_) => PublishError::UnexpectedResponses,
         }
     }
 }

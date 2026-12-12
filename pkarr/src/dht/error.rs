@@ -1,7 +1,5 @@
 use mainline::errors::PutMutableError;
 
-use super::ResolveReport;
-
 /// DHT publish error.
 #[derive(thiserror::Error, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum PublishError {
@@ -25,6 +23,10 @@ pub enum PublishError {
     /// Packet is not the most recent.
     #[error("packet is not the most recent")]
     NotMostRecent,
+
+    /// DHT publish failed for an unclassified reason.
+    #[error("DHT publish failed: {0}")]
+    Other(String),
 }
 
 impl From<PutMutableError> for PublishError {
@@ -39,8 +41,10 @@ impl From<PutMutableError> for PublishError {
                         description: error.description,
                     }
                 }
+                other => PublishError::Other(other.to_string()),
             },
             PutMutableError::Concurrency(_) => PublishError::NotMostRecent,
+            other => PublishError::Other(other.to_string()),
         }
     }
 }
@@ -72,64 +76,21 @@ pub enum ResolveError {
     },
 }
 
-impl From<ResolveReport> for ResolveError {
-    fn from(report: ResolveReport) -> Self {
-        if report.queried() == 0 {
-            Self::NoNodesQueried
-        } else if report.responded() == 0 {
-            Self::NoNodesResponded
-        } else if report.usable_responses() == 0 {
-            Self::NoUsableResponses
-        } else {
-            Self::NotFound
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn report(outcome: mainline::GetMutableOutcome) -> ResolveReport {
-        ResolveReport::new(outcome)
+    #[test]
+    fn latest_sequence_conflict_maps_to_not_most_recent() {
+        let error = PutMutableError::Concurrency(mainline::errors::ConcurrencyError::ConflictRisk);
+
+        assert_eq!(PublishError::from(error), PublishError::NotMostRecent);
     }
 
     #[test]
-    fn resolve_report_without_queried_nodes_maps_to_no_nodes_queried() {
-        let error = ResolveError::from(report(mainline::GetMutableOutcome::default()));
+    fn timeout_maps_to_timeout() {
+        let error = PutMutableError::Query(mainline::errors::PutQueryError::Timeout);
 
-        assert_eq!(error, ResolveError::NoNodesQueried);
-    }
-
-    #[test]
-    fn resolve_report_without_responses_maps_to_no_nodes_responded() {
-        let error = ResolveError::from(report(mainline::GetMutableOutcome {
-            queried: 20,
-            ..Default::default()
-        }));
-
-        assert_eq!(error, ResolveError::NoNodesResponded);
-    }
-
-    #[test]
-    fn resolve_report_without_usable_responses_maps_to_no_usable_responses() {
-        let error = ResolveError::from(report(mainline::GetMutableOutcome {
-            queried: 20,
-            invalid_responses: 1,
-            ..Default::default()
-        }));
-
-        assert_eq!(error, ResolveError::NoUsableResponses);
-    }
-
-    #[test]
-    fn resolve_report_with_usable_responses_maps_to_not_found() {
-        let error = ResolveError::from(report(mainline::GetMutableOutcome {
-            queried: 20,
-            no_values: 1,
-            ..Default::default()
-        }));
-
-        assert_eq!(error, ResolveError::NotFound);
+        assert_eq!(PublishError::from(error), PublishError::Timeout);
     }
 }

@@ -26,32 +26,3 @@ Arguments:
   [MODE]        Resolve from DHT only, Relays only, or default to both [possible values: dht, relays, both]
   [RELAYS]...   List of relays (only valid if mode is 'relays')
 ```
-
-## HTTP
-
-### Serve
-
-Run an `HTTP` server listening on a `Pkarr` key
-
-```sh
-cargo run --features=tls --example http-serve <IP> <PORT>
-```
-```
-Arguments:
-  <IP>    IP address to listen on (needs to be a public IP address)
-  <PORT>  Port number to listen on (needs to be an open port)
-```
-
-An `HTTPS` `URL` will be printed with the `Pkarr` key as the `TLD`. Paste it in another terminal window with the next command.
-
-### Get
-
-```sh
-cargo run --features=reqwest-builder --example http-get <URL>
-```
-```
-Arguments:
-  <URL>  URL to GET from
-```
-
-And you should see a `Hello, World!` response.

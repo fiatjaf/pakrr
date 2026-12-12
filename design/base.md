@@ -4,7 +4,7 @@ This document specifies the minimum required features for interoperability betwe
 
 ## TLD
 
-Pkarr uses [z-base32](https://philzimmermann.com/docs/human-oriented-base-32-encoding.txt) encoding to turn the 32 bytes of ed25519 public keys as Top-level domains compatible with DNS and URIs.
+Pkarr uses [z-base32](https://philzimmermann.com/docs/human-oriented-base-32-encoding.txt) encoding to turn the 32 bytes of secp256k1 x-only public keys as Top-level domains compatible with DNS and URIs.
 
 While a TLD should work with any URI scheme, sometimes printing the encoded public-key alone is lacking context, so it is advisable to add `pk:`;
 ```
@@ -23,8 +23,8 @@ The canonical serialization then for Signed Pkarr packet is as follows:
 ```abnf
 SignedPacket = public-key signature timestamp dns-packet
 
-public-key  = 32 OCTET ; ed25519 public key
-signature   = 64 OCTET ; ed25519 signature over the timestamp and encoded DNS packet
+public-key  = 32 OCTET ; secp256k1 x-only public key
+signature   = 64 OCTET ; BIP340 Schnorr signature over the timestamp and encoded DNS packet
 timestamp   =  8 OCTET ; big-endian UNIX timestamp in microseconds
 dns-packet  =  * OCTET ; compressed encoded DNS answer packet, less than 1000 bytes
 ```

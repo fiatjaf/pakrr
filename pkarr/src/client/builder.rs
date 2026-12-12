@@ -42,9 +42,6 @@ pub(crate) struct Config {
 
     #[cfg(dht)]
     pub dht: Option<DhtConfig>,
-    /// Policy used to classify DHT publish and resolve diagnostics.
-    #[cfg(dht)]
-    pub dht_report_policy: crate::dht::ReportPolicy,
 
     /// Pkarr [relay](https://github.com/pubky/pkarr/blob/main/design/relays.md) URLs.
     #[cfg(relays)]
@@ -72,8 +69,6 @@ impl Default for Config {
 
             #[cfg(dht)]
             dht: Some(make_dht_config(DEFAULT_DHT_REQUEST_TIMEOUT)),
-            #[cfg(dht)]
-            dht_report_policy: crate::dht::ReportPolicy::mainnet(),
 
             #[cfg(relays)]
             relays: Some(
@@ -107,8 +102,6 @@ impl std::fmt::Debug for Config {
 
         #[cfg(dht)]
         debug_struct.field("dht", &self.dht);
-        #[cfg(dht)]
-        debug_struct.field("dht_report_policy", &self.dht_report_policy);
         #[cfg(dht)]
         #[cfg(relays)]
         debug_struct.field(
@@ -166,14 +159,6 @@ impl ClientBuilder {
         let timeout = self.0.dht_request_timeout;
         let config = self.0.dht.get_or_insert_with(|| make_dht_config(timeout));
         f(config);
-
-        self
-    }
-
-    /// Set the policy used to classify DHT publish and resolve diagnostics.
-    #[cfg(dht)]
-    pub fn dht_report_policy(&mut self, policy: crate::dht::ReportPolicy) -> &mut Self {
-        self.0.dht_report_policy = policy;
 
         self
     }
@@ -511,27 +496,6 @@ mod tests {
         assert_eq!(
             builder.0.dht.as_ref().unwrap().request_timeout,
             Duration::from_secs(3)
-        );
-    }
-
-    #[test]
-    fn default_dht_report_policy_is_mainnet() {
-        let config = Config::default();
-
-        assert_eq!(
-            config.dht_report_policy,
-            crate::dht::ReportPolicy::mainnet()
-        );
-    }
-
-    #[test]
-    fn custom_dht_report_policy_is_stored() {
-        let mut builder = Client::builder();
-        builder.dht_report_policy(crate::dht::ReportPolicy::testnet());
-
-        assert_eq!(
-            builder.0.dht_report_policy,
-            crate::dht::ReportPolicy::testnet()
         );
     }
 }

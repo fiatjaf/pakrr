@@ -2,12 +2,11 @@ use std::sync::{Arc, Mutex};
 
 use http::StatusCode;
 use pkarr::dht::{
-    DhtClient, DhtInfo, PublishError as DhtPublishError, ReportPolicy,
-    ResolveError as DhtResolveError, ResolveReport, ResolveResponse,
+    DhtClient, DhtInfo, PublishError as DhtPublishError, ResolveError as DhtResolveError,
+    ResolveResponse,
 };
 use pkarr::extra::lmdb_cache::LmdbCache;
 use pkarr::{Cache, CacheKey, PublicKey, ResolvePolicy, SignedPacket, StoredNodeCount, Timestamp};
-use tracing::warn;
 
 use crate::error::Error;
 use crate::rate_limiting::UserDhtRateLimiter;
@@ -21,7 +20,6 @@ pub(crate) struct DhtService {
     cache: Arc<LmdbCache>,
     cache_write_lock: Arc<Mutex<()>>,
     dht: DhtClient,
-    report_policy: ReportPolicy,
     rate_limiter: Option<UserDhtRateLimiter>,
 }
 
@@ -32,7 +30,6 @@ impl DhtService {
         maximum_ttl: u32,
         cache: Arc<LmdbCache>,
         dht: DhtClient,
-        report_policy: ReportPolicy,
         rate_limiter: Option<UserDhtRateLimiter>,
     ) -> Self {
         Self {
@@ -41,7 +38,6 @@ impl DhtService {
             cache,
             cache_write_lock: Arc::new(Mutex::new(())),
             dht,
-            report_policy,
             rate_limiter,
         }
     }
@@ -68,14 +64,6 @@ impl DhtService {
         self.enforce_user_dht_rate_limit(real_ip)?;
 
         let stored_on = self.dht.publish(signed_packet).await?;
-        let warnings = self.report_policy.classify_publish_result(stored_on);
-        if !warnings.is_empty() {
-            warn!(
-                ?public_key,
-                ?warnings,
-                "DHT publish completed with warnings"
-            );
-        }
 
         self.update_cache_if_needed(&key, signed_packet);
 
@@ -143,13 +131,12 @@ impl DhtService {
 
         let response = self.dht.resolve(public_key, more_recent_than).await;
 
-        self.resolve_cache_first_dht_response(public_key, key, cached, response)
+        self.resolve_cache_first_dht_response(key, cached, response)
             .await
     }
 
     async fn resolve_cache_first_dht_response(
         &self,
-        public_key: &PublicKey,
         key: CacheKey,
         cached: Option<&SignedPacket>,
         response: ResolveResponse,
@@ -162,11 +149,9 @@ impl DhtService {
         match first_packet {
             Some(Ok(packet)) => {
                 let service = self.clone();
-                let public_key = public_key.clone();
                 // Do not waste late responses with potentially newer packets.
                 tokio::spawn(async move {
                     let resolved = response.complete().await;
-                    service.log_resolve_warnings(&public_key, &resolved.report);
                     if let Ok(packet) = resolved.most_recent {
                         service.update_cache_if_needed(&key, &packet);
                     }
@@ -175,7 +160,6 @@ impl DhtService {
             }
             Some(Err(DhtResolveError::NotFound)) | None => {
                 let resolved = response.complete().await;
-                self.log_resolve_warnings(public_key, &resolved.report);
                 apply_cached_floor(resolved.most_recent, cached).map_err(Error::from)
             }
             Some(Err(error)) => Err(error.into()),
@@ -192,20 +176,8 @@ impl DhtService {
         self.enforce_user_dht_rate_limit(real_ip)?;
 
         let resolved = self.dht.resolve(public_key, None).await.complete().await;
-        self.log_resolve_warnings(public_key, &resolved.report);
 
         Ok(resolved.most_recent?)
-    }
-
-    fn log_resolve_warnings(&self, public_key: &PublicKey, report: &ResolveReport) {
-        let warnings = self.report_policy.classify_resolve_report(report);
-        if !warnings.is_empty() {
-            warn!(
-                ?public_key,
-                ?warnings,
-                "DHT resolve completed with warnings"
-            );
-        }
     }
 
     fn update_cache_if_needed(&self, key: &CacheKey, signed_packet: &SignedPacket) {

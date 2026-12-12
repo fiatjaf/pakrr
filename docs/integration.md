@@ -52,16 +52,15 @@ let client = Client::builder()
 Calling `build()` after `no_default_network()` without configuring at least one
 backend returns `BuildError::NoNetwork`.
 
-For a private DHT, use testnet diagnostic thresholds and customize
-`pkarr::dht::DhtConfig` through `ClientBuilder::dht` when needed:
+For a private DHT, customize `pkarr::dht::DhtConfig` through
+`ClientBuilder::dht` when needed:
 
 ```rust
-use pkarr::{dht::ReportPolicy, Client};
+use pkarr::Client;
 
 let client = Client::builder()
     .no_default_network()
     .bootstrap(&["127.0.0.1:6881"])
-    .dht_report_policy(ReportPolicy::testnet())
     .dht(|config| {
         config.port = Some(0);
         config
@@ -69,8 +68,8 @@ let client = Client::builder()
     .build()?;
 ```
 
-`ReportPolicy` controls warning thresholds for DHT diagnostics; it does not
-change which packets are accepted.
+`bootstrap()` replaces the DHT bootstrap list, which is required when running
+against a network separate from the default seed nodes.
 
 ### Cache Configuration
 

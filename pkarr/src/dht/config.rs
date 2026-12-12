@@ -31,9 +31,13 @@ pub struct DhtConfig {
     pub bootstrap: Option<Vec<SocketAddrV4>>,
     /// Local IPv4 address to bind the DHT socket to.
     ///
-    /// When `None`, the operating system chooses the local address.
+    /// This is only honored by DHT implementations that support binding to a
+    /// specific address. The current implementation ignores it.
     pub bind_address: Option<Ipv4Addr>,
     /// Maximum duration for a DHT request.
+    ///
+    /// The current implementation uses an adaptive request timeout and ignores
+    /// this value.
     pub request_timeout: Duration,
     /// Filter for incoming DHT requests.
     pub request_filter: Option<Arc<dyn RequestFilter>>,
@@ -55,11 +59,14 @@ impl Default for DhtConfig {
 
 impl DhtConfig {
     pub(super) fn into_mainline(self) -> mainline::Config {
+        let bootstrap = match self.bootstrap {
+            Some(nodes) => nodes.into_iter().map(|node| node.to_string()).collect(),
+            None => mainline::Config::default().bootstrap,
+        };
+
         let mut config = mainline::Config {
-            bootstrap: self.bootstrap,
+            bootstrap,
             port: self.port,
-            bind_address: self.bind_address,
-            request_timeout: self.request_timeout,
             server_mode: self.server_mode,
             public_ip: self.public_ip,
             ..Default::default()
@@ -112,9 +119,7 @@ mod tests {
 
         assert_eq!(mainline.port, Some(6881));
         assert_eq!(mainline.public_ip, Some("203.0.113.10".parse().unwrap()));
-        assert_eq!(mainline.bootstrap, Some(vec![bootstrap]));
-        assert_eq!(mainline.bind_address, Some(Ipv4Addr::LOCALHOST));
-        assert_eq!(mainline.request_timeout, Duration::from_secs(5));
+        assert_eq!(mainline.bootstrap, vec![bootstrap.to_string()]);
         assert!(mainline.server_mode);
     }
 

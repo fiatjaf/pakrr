@@ -2,7 +2,7 @@
 
 > Public-Key Addressable Resource Records
 
-Pkarr is a system that turns Ed25519 public keys into sovereign, censorship-resistant
+Pkarr is a system that turns secp256k1 (BIP340 x-only) public keys into sovereign, censorship-resistant
 top-level domains. By publishing DNS records to the Mainline DHT, a 15-year-old
 peer-to-peer network with over 10 million nodes, Pkarr enables anyone with a
 private key to own their online identity without relying on registrars,
@@ -51,7 +51,7 @@ and using a distributed network for discovery.
 
 ### Public Keys as Domains
 
-In Pkarr, your identity is an Ed25519 public key. This key becomes your
+In Pkarr, your identity is a secp256k1 (BIP340 x-only) public key. This key becomes your
 top-level domain, no registrar required. Because you generated the key yourself
 and you alone hold the private key, no one can take it from you. Your identity
 is cryptographic, not bureaucratic.
@@ -62,7 +62,7 @@ A Pkarr public key looks like this:
 o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy
 ```
 
-This 52-character string is a z-base32 encoded Ed25519 public key. It can
+This 52-character string is a z-base32 encoded secp256k1 public key. It can
 function as a TLD in URIs, allowing URLs like:
 
 ```
@@ -101,8 +101,8 @@ needed to verify and use a set of DNS records:
 
 | Component | Size | Description |
 |-----------|------|-------------|
-| Public Key | 32 bytes | Ed25519 public key identifying the owner |
-| Signature | 64 bytes | Ed25519 signature proving authenticity |
+| Public Key | 32 bytes | secp256k1 x-only public key identifying the owner |
+| Signature | 64 bytes | BIP340 Schnorr signature proving authenticity |
 | Timestamp | 8 bytes | Microsecond UNIX timestamp for versioning |
 | DNS Packet | Up to 1000 bytes | Compressed DNS resource records |
 

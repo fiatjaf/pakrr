@@ -207,7 +207,7 @@ mod tests {
 
     #[tokio::test]
     async fn direct_endpoint_resolution() {
-        let testnet = Testnet::builder(5).build().unwrap();
+        let testnet = Testnet::new(5).unwrap();
         let client = Client::builder()
             .no_default_network()
             .bootstrap(&testnet.bootstrap)
@@ -231,7 +231,7 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_endpoints() {
-        let testnet = Testnet::builder(5).build().unwrap();
+        let testnet = Testnet::new(5).unwrap();
         let client = Client::builder()
             .no_default_network()
             .bootstrap(&testnet.bootstrap)
@@ -255,7 +255,7 @@ mod tests {
 
     #[tokio::test]
     async fn empty() {
-        let testnet = Testnet::builder(5).build().unwrap();
+        let testnet = Testnet::new(5).unwrap();
         let client = Client::builder()
             .no_default_network()
             .bootstrap(&testnet.bootstrap)
@@ -276,7 +276,7 @@ mod tests {
 
     #[tokio::test]
     async fn max_recursion_exceeded() {
-        let testnet = Testnet::builder(5).build().unwrap();
+        let testnet = Testnet::new(5).unwrap();
         let client = Client::builder()
             .no_default_network()
             .bootstrap(&testnet.bootstrap)
@@ -298,7 +298,7 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_addresses() {
-        let testnet = Testnet::builder(5).build().unwrap();
+        let testnet = Testnet::new(5).unwrap();
         let client = Client::builder()
             .no_default_network()
             .bootstrap(&testnet.bootstrap)

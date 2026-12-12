@@ -5,7 +5,7 @@
 /// Pkarr specification: packets must be <= 1000 bytes
 pub const MAX_PACKET_SIZE: usize = 1000;
 
-/// Size of secret key in bytes (Ed25519)
+/// Size of secret key in bytes (secp256k1 scalar)
 pub const SECRET_KEY_SIZE: usize = 32;
 
 /// Conversion factor from milliseconds to microseconds

@@ -73,7 +73,7 @@ pub(crate) fn builder(
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn publish_resolve(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&relay, &testnet, networks).build().unwrap();
@@ -109,7 +109,7 @@ async fn publish_resolve(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn client_send(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&relay, &testnet, networks).build().unwrap();
@@ -149,7 +149,7 @@ async fn client_send(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn return_expired_packet_fallback(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks)
@@ -188,7 +188,7 @@ async fn return_expired_packet_fallback(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn cache_first_rejects_network_packet_older_than_expired_cache(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let publisher = builder(&relay, &testnet, networks).build().unwrap();
@@ -235,7 +235,7 @@ async fn cache_first_rejects_network_packet_older_than_expired_cache(#[case] net
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn network_only_ignores_newer_local_cache(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let publisher = builder(&relay, &testnet, networks).build().unwrap();
@@ -274,7 +274,7 @@ async fn network_only_ignores_newer_local_cache(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn ttl_0_test(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks)
@@ -315,7 +315,7 @@ async fn ttl_0_test(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn not_found(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks).build().unwrap();
@@ -344,7 +344,7 @@ fn no_network() {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn repeated_publish_query(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks).build().unwrap();
@@ -772,7 +772,7 @@ async fn cache_first_waits_for_fresh_relay_after_expired_response() {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn concurrent_resolve(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&relay, &testnet, networks).build().unwrap();
@@ -811,7 +811,7 @@ async fn concurrent_resolve(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn concurrent_publish_same_packet(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks).build().unwrap();
@@ -844,7 +844,7 @@ async fn concurrent_publish_same_packet(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn concurrent_publish_of_different_packets(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks).build().unwrap();
@@ -892,7 +892,7 @@ async fn concurrent_publish_of_different_packets(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn conflict_302(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(10).build().unwrap();
+    let testnet = mainline::Testnet::new(10).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&relay, &testnet, networks).build().unwrap();
@@ -950,7 +950,7 @@ async fn relay_publish_rejects_conflicting_relay_quorum() {
 #[cfg(feature = "relays")]
 #[tokio::test]
 async fn combined_publish_does_not_mask_relay_concurrency_error() {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = spawn_publish_relay(axum::http::StatusCode::CONFLICT);
 
     let client = Client::builder()
@@ -978,7 +978,7 @@ async fn combined_publish_does_not_mask_relay_concurrency_error() {
 #[cfg(feature = "relays")]
 #[tokio::test]
 async fn combined_publish_does_not_mask_dht_not_most_recent_after_relay_success() {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = spawn_publish_relay(axum::http::StatusCode::NO_CONTENT);
 
     let dht_client = Client::builder()
@@ -1035,7 +1035,7 @@ async fn combined_publish_does_not_mask_dht_not_most_recent_after_relay_success(
 fn no_tokio(#[case] networks: Networks) {
     futures_lite::future::block_on(async {
         let (relay, testnet) = async_compat::Compat::new(async {
-            let testnet = mainline::Testnet::builder(5).build().unwrap();
+            let testnet = mainline::Testnet::new(5).unwrap();
             let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
             (relay, testnet)
@@ -1076,7 +1076,7 @@ fn no_tokio(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn zero_cache_size(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&relay, &testnet, networks).build().unwrap();
@@ -1104,7 +1104,7 @@ async fn zero_cache_size(#[case] networks: Networks) {
 // #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 // #[tokio::test]
 // async fn clear_inflight_requests(#[case] networks: Networks) {
-//     let testnet = mainline::Testnet::builder(5).build().unwrap();
+//     let testnet = mainline::Testnet::new(5).unwrap();
 //     let relay = Relay::run_test(&testnet).await.unwrap();
 //
 //     let client = builder(&relay, &testnet, networks).build().unwrap();
@@ -1134,7 +1134,7 @@ async fn zero_cache_size(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&relay, &testnet, networks).build().unwrap();
@@ -1166,7 +1166,7 @@ async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
 #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
 #[tokio::test]
 async fn republish_after_resolve(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::builder(5).build().unwrap();
+    let testnet = mainline::Testnet::new(5).unwrap();
     let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
 
     let keypair = Keypair::random();
@@ -1197,7 +1197,7 @@ async fn republish_after_resolve(#[case] networks: Networks) {
 async fn discard_cache_with_zero_capacity() {
     use std::net::ToSocketAddrs;
 
-    let testnet = mainline::Testnet::builder(2).build().unwrap();
+    let testnet = mainline::Testnet::new(2).unwrap();
 
     // Create relay
     let storage = std::env::temp_dir().join(Timestamp::now().to_string());
@@ -1280,80 +1280,4 @@ async fn regression_relay_timeout_stack_overflow() {
     let pkt = signed_packet_builder.clone().sign(&kp).unwrap();
 
     let _ = client.publish(&pkt).await;
-}
-
-#[cfg(feature = "reqwest-builder")]
-mod reqwest_builder {
-    use super::*;
-
-    use std::{
-        net::{SocketAddr, TcpListener},
-        sync::Arc,
-    };
-
-    use axum::routing::get;
-    use axum::Router;
-    use axum_server::tls_rustls::RustlsConfig;
-
-    use crate::{dns::rdata::SVCB, Client, Keypair, SignedPacket};
-
-    async fn publish_server_pkarr(client: &Client, keypair: &Keypair, socket_addr: &SocketAddr) {
-        let mut svcb = SVCB::new(0, ".".try_into().unwrap());
-        svcb.set_port(socket_addr.port());
-
-        let signed_packet = SignedPacket::builder()
-            .https(".".try_into().unwrap(), svcb, 60 * 60)
-            .address(".".try_into().unwrap(), socket_addr.ip(), 60 * 60)
-            .sign(keypair)
-            .unwrap();
-
-        client.publish(&signed_packet).await.unwrap();
-    }
-
-    #[rstest]
-    #[case::dht(Networks::Dht)]
-    #[case::combined_networks(Networks::Combined)]
-    #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
-    #[tokio::test]
-    async fn reqwest_pkarr_domain(#[case] networks: Networks) {
-        let testnet = mainline::Testnet::builder(5).build().unwrap();
-        let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
-
-        let keypair = Keypair::random();
-
-        {
-            // Run a server on Pkarr
-            let app = Router::new().route("/", get(|| async { "Hello, world!" }));
-            let listener = TcpListener::bind("127.0.0.1:0").unwrap(); // Bind to any available port
-            listener.set_nonblocking(true).unwrap();
-            let address = listener.local_addr().unwrap();
-
-            let client = builder(&relay, &testnet, networks).build().unwrap();
-            publish_server_pkarr(&client, &keypair, &address).await;
-
-            println!("Server running on https://{}", keypair.public_key());
-
-            let server = axum_server::from_tcp_rustls(
-                listener,
-                RustlsConfig::from_config(Arc::new((&keypair).into())),
-            )
-            .unwrap();
-
-            tokio::spawn(server.serve(app.into_make_service()));
-        }
-
-        // Client setup
-        let pkarr_client = builder(&relay, &testnet, networks).build().unwrap();
-        let reqwest = reqwest::ClientBuilder::from(pkarr_client).build().unwrap();
-
-        // Make a request
-        let response = reqwest
-            .get(format!("https://{}", keypair.public_key()))
-            .send()
-            .await
-            .unwrap();
-
-        assert_eq!(response.status(), reqwest::StatusCode::OK);
-        assert_eq!(response.text().await.unwrap(), "Hello, world!");
-    }
 }

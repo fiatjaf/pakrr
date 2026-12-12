@@ -1,35 +1,54 @@
-//! Utility structs for Ed25519 keys.
+//! Utility structs for secp256k1 (BIP340 Schnorr) keys.
 
-use ed25519_dalek::{
-    SecretKey, Signature, SignatureError, Signer, SigningKey, Verifier, VerifyingKey,
+use k256::schnorr::{
+    signature::{Signer, Verifier},
+    Error as SchnorrError, Signature, SigningKey, VerifyingKey,
 };
 use std::{
     fmt::{self, Debug, Display, Formatter},
-    hash::Hash,
+    hash::{Hash, Hasher},
     str::FromStr,
 };
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, PartialEq, Eq)]
-/// Ed25519 keypair to sign dns [Packet](crate::SignedPacket)s.
+/// A 32-byte secp256k1 secret key scalar.
+pub type SecretKey = [u8; 32];
+
+#[derive(Clone)]
+/// secp256k1 keypair to sign dns [Packet](crate::SignedPacket)s with BIP340
+/// Schnorr signatures.
 pub struct Keypair(pub(crate) SigningKey);
+
+impl PartialEq for Keypair {
+    fn eq(&self, other: &Self) -> bool {
+        self.public_key() == other.public_key()
+    }
+}
+
+impl Eq for Keypair {}
 
 impl Keypair {
     /// Generates a new random `Keypair` using the operating system's CSPRNG.
     pub fn random() -> Keypair {
-        let mut bytes = [0u8; 32];
+        loop {
+            let mut bytes = [0u8; 32];
 
-        getrandom::fill(&mut bytes).expect("getrandom failed");
+            getrandom::fill(&mut bytes).expect("getrandom failed");
 
-        let signing_key: SigningKey = SigningKey::from_bytes(&bytes);
-
-        Keypair(signing_key)
+            // Reject scalars outside `[1, n)`. The probability is negligible,
+            // but a retry keeps the constructor infallible.
+            if let Ok(signing_key) = SigningKey::from_slice(&bytes) {
+                return Keypair(signing_key);
+            }
+        }
     }
 
-    /// Creates a `Keypair` from a given `SecretKey`.
-    pub fn from_secret_key(secret_key: &SecretKey) -> Keypair {
-        Keypair(SigningKey::from_bytes(secret_key))
+    /// Creates a `Keypair` from a given [SecretKey].
+    pub fn from_secret_key(secret_key: &SecretKey) -> Result<Keypair, SecretKeyError> {
+        SigningKey::from_slice(secret_key)
+            .map(Keypair)
+            .map_err(|_| SecretKeyError::InvalidSecretKey)
     }
 
     /// Signs a message with the private key of this `Keypair`.
@@ -38,18 +57,18 @@ impl Keypair {
     }
 
     /// Verifies a message against a given signature using this `Keypair`.
-    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SignatureError> {
-        self.0.verify(message, signature)
+    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SchnorrError> {
+        self.0.verifying_key().verify(message, signature)
     }
 
     /// Returns the secret part of this `Keypair`.
     pub fn secret_key(&self) -> SecretKey {
-        self.0.to_bytes()
+        self.0.to_bytes().into()
     }
 
     /// Returns the [PublicKey] of this `Keypair`.
     pub fn public_key(&self) -> PublicKey {
-        PublicKey(self.0.verifying_key())
+        PublicKey::from(*self.0.verifying_key())
     }
 
     /// Converts the public key of this `Keypair` to a z-base32 encoded string.
@@ -66,7 +85,7 @@ impl Keypair {
 // Filesystem-related operations, which are not available for WASM
 #[cfg(not(wasm_browser))]
 impl Keypair {
-    /// Reads the `SecretKey` from a hex file and derives the `Keypair` from it.
+    /// Reads the [SecretKey] from a hex file and derives the `Keypair` from it.
     pub fn from_secret_key_file(
         secret_file_path: &std::path::Path,
     ) -> Result<Keypair, std::io::Error> {
@@ -87,11 +106,12 @@ impl Keypair {
             secret_key_bytes_vec.push(byte);
         }
 
-        let secret_key_bytes: [u8; 32] = secret_key_bytes_vec
+        let secret_key_bytes: SecretKey = secret_key_bytes_vec
             .try_into()
             .map_err(|_| invalid_data_err("Invalid secret key length"))?;
 
-        Ok(Keypair::from_secret_key(&secret_key_bytes))
+        Keypair::from_secret_key(&secret_key_bytes)
+            .map_err(|_| invalid_data_err("Invalid secret key"))
     }
 
     /// Writes the secret of the keypair to a file, as a hex encoded string.
@@ -114,11 +134,21 @@ impl Keypair {
     }
 }
 
-/// Ed25519 public key to verify a signature over dns [Packet](crate::SignedPacket)s.
+/// x-only secp256k1 public key to verify a BIP340 Schnorr signature over dns
+/// [Packet](crate::SignedPacket)s.
 ///
 /// It can formatted to and parsed from a z-base32 string.
-#[derive(Clone, Eq, PartialEq, Hash)]
-pub struct PublicKey(pub(crate) VerifyingKey);
+#[derive(Clone, Eq, PartialEq)]
+pub struct PublicKey {
+    pub(crate) bytes: [u8; 32],
+    pub(crate) verifying_key: VerifyingKey,
+}
+
+impl Hash for PublicKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.bytes.hash(state);
+    }
+}
 
 impl PublicKey {
     /// Format the public key as z-base32 string.
@@ -131,24 +161,24 @@ impl PublicKey {
         format!("pk:{self}")
     }
 
-    /// Verify a signature over a message.
-    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SignatureError> {
-        self.0.verify(message, signature)
+    /// Verify a BIP340 Schnorr signature over a message.
+    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SchnorrError> {
+        self.verifying_key.verify(message, signature)
     }
 
     /// Return a reference to the underlying [VerifyingKey]
     pub fn verifying_key(&self) -> &VerifyingKey {
-        &self.0
+        &self.verifying_key
     }
 
-    /// Return a the underlying [u8; 32] bytes.
+    /// Return the underlying [u8; 32] x-only public key bytes.
     pub fn to_bytes(&self) -> [u8; 32] {
-        self.0.to_bytes()
+        self.bytes
     }
 
-    /// Return a reference to the underlying [u8; 32] bytes.
+    /// Return a reference to the underlying [u8; 32] x-only public key bytes.
     pub fn as_bytes(&self) -> &[u8; 32] {
-        self.0.as_bytes()
+        &self.bytes
     }
 }
 
@@ -168,13 +198,13 @@ impl TryFrom<&[u8]> for PublicKey {
     type Error = PublicKeyError;
 
     fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
-        let bytes_32: &[u8; 32] = bytes
-            .try_into()
-            .map_err(|_| PublicKeyError::InvalidPublicKeyLength(bytes.len()))?;
+        if bytes.len() != 32 {
+            return Err(PublicKeyError::InvalidPublicKeyLength(bytes.len()));
+        }
 
-        Ok(Self(
-            VerifyingKey::from_bytes(bytes_32)
-                .map_err(|_| PublicKeyError::InvalidEd25519PublicKey)?,
+        Ok(Self::from(
+            VerifyingKey::from_slice(bytes)
+                .map_err(|_| PublicKeyError::InvalidSecp256k1PublicKey)?,
         ))
     }
 }
@@ -183,16 +213,16 @@ impl TryFrom<&[u8; 32]> for PublicKey {
     type Error = PublicKeyError;
 
     fn try_from(public: &[u8; 32]) -> Result<Self, Self::Error> {
-        Ok(Self(
-            VerifyingKey::from_bytes(public)
-                .map_err(|_| PublicKeyError::InvalidEd25519PublicKey)?,
-        ))
+        Self::try_from(public.as_slice())
     }
 }
 
 impl From<VerifyingKey> for PublicKey {
     fn from(verifying_key: VerifyingKey) -> Self {
-        Self(verifying_key)
+        Self {
+            bytes: verifying_key.to_bytes().into(),
+            verifying_key,
+        }
     }
 }
 
@@ -203,16 +233,16 @@ impl FromStr for PublicKey {
     ///
     /// # Examples
     ///
-    /// - `o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `pk:o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `http://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy/foo/bar`
-    /// - `https://foo.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.`
-    /// - `https://foo.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.#hash`
-    /// - `https://foo@bar.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.?q=v`
-    /// - `https://foo@bar.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.:8888?q=v`
-    /// - `https://yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
+    /// - `q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
+    /// - `pk:q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
+    /// - `http://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
+    /// - `https://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
+    /// - `https://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy/foo/bar`
+    /// - `https://foo.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.`
+    /// - `https://foo.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.#hash`
+    /// - `https://foo@bar.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.?q=v`
+    /// - `https://foo@bar.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.:8888?q=v`
+    /// - `https://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut s = s;
 
@@ -296,11 +326,7 @@ impl TryFrom<&String> for PublicKey {
 
 impl Display for PublicKey {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{}",
-            base32::encode(base32::Alphabet::Z, self.0.as_bytes())
-        )
+        write!(f, "{}", base32::encode(base32::Alphabet::Z, &self.bytes))
     }
 }
 
@@ -344,15 +370,23 @@ impl<'de> Deserialize<'de> for PublicKey {
 }
 
 #[derive(thiserror::Error, Debug, PartialEq, Eq)]
+/// Errors while trying to create a [Keypair]
+pub enum SecretKeyError {
+    #[error("Invalid secp256k1 secret key; scalar must be in [1, n)")]
+    /// The 32 bytes are not a valid secp256k1 scalar.
+    InvalidSecretKey,
+}
+
+#[derive(thiserror::Error, Debug, PartialEq, Eq)]
 /// Errors while trying to create a [PublicKey]
 pub enum PublicKeyError {
     #[error("Invalid PublicKey length, expected 32 bytes but got: {0}")]
     /// Invalid PublicKey length.
     InvalidPublicKeyLength(usize),
 
-    #[error("Invalid Ed25519 publickey; Cannot decompress Edwards point")]
-    /// Cannot decompress Edwards point
-    InvalidEd25519PublicKey,
+    #[error("Invalid secp256k1 publickey; Cannot decompress x-only point")]
+    /// Cannot decompress x-only secp256k1 point
+    InvalidSecp256k1PublicKey,
 
     #[error("Invalid PublicKey encoding")]
     /// Invalid PublicKey encoding
@@ -363,33 +397,39 @@ pub enum PublicKeyError {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_from_string_ref() {
-        let string = "yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no".to_string();
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-        let public_key: PublicKey = (&string).try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
+    fn z32_key() -> (Keypair, String) {
+        let keypair = Keypair::random();
+        let z32 = keypair.public_key().to_string();
+        (keypair, z32)
     }
 
     #[test]
     fn pkarr_key_generate() {
         let key1 = Keypair::random();
-        let key2 = Keypair::from_secret_key(&key1.secret_key());
+        let key2 = Keypair::from_secret_key(&key1.secret_key()).unwrap();
 
         assert_eq!(key1.public_key(), key2.public_key())
     }
 
     #[test]
+    fn from_secret_key_rejects_invalid_scalars() {
+        assert_eq!(
+            Keypair::from_secret_key(&[0; 32]),
+            Err(SecretKeyError::InvalidSecretKey)
+        );
+        assert_eq!(
+            Keypair::from_secret_key(&[0xff; 32]),
+            Err(SecretKeyError::InvalidSecretKey)
+        );
+    }
+
+    #[test]
     fn zbase32() {
-        let key1 = Keypair::random();
-        let _z32 = key1.public_key().to_string();
+        let (key1, z32) = z32_key();
 
-        let key2 = Keypair::from_secret_key(&key1.secret_key());
+        let key2 = PublicKey::from_str(&z32).unwrap();
 
-        assert_eq!(key1.public_key(), key2.public_key())
+        assert_eq!(key1.public_key(), key2)
     }
 
     #[test]
@@ -403,218 +443,77 @@ mod tests {
 
         let public_key = keypair.public_key();
         assert!(public_key.verify(message, &signature).is_ok());
+        assert!(public_key.verify(b"other", &signature).is_err());
     }
 
     #[test]
-    fn from_string() {
-        let str = "yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
+    fn public_key_roundtrip() {
+        let keypair = Keypair::random();
+        let public_key = keypair.public_key();
 
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
+        let parsed = PublicKey::try_from(public_key.as_bytes()).unwrap();
+
+        assert_eq!(parsed, public_key);
+        assert_eq!(parsed.to_bytes(), public_key.to_bytes());
+    }
+
+    #[test]
+    fn parse_same_key_from_many_url_shapes() {
+        let (_, z32) = z32_key();
+        let key = PublicKey::from_str(&z32).unwrap();
+
+        for input in [
+            z32.clone(),
+            format!("pk:{z32}"),
+            format!("http://{z32}"),
+            format!("https://{z32}"),
+            format!("https://{z32}/foo/bar"),
+            format!("https://foo.{z32}."),
+            format!("https://foo.{z32}.#hash"),
+            format!("https://foo@bar.{z32}.?q=v"),
+            format!("https://foo@bar.{z32}.:8888?q=v"),
+            format!("https://{z32}?foo=bar"),
+            format!("https://{z32}#foo"),
+            format!("https://{z32}:8888"),
+            format!("https://foo.{z32}"),
+            format!("https://foo.bar.{z32}"),
+        ] {
+            assert_eq!(
+                PublicKey::from_str(&input).unwrap(),
+                key,
+                "failed to parse {input}"
+            );
+        }
     }
 
     #[test]
     fn to_uri() {
-        let bytes = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-        let expected = "pk:yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
+        let (_, z32) = z32_key();
+        let expected = format!("pk:{z32}");
 
-        let public_key: PublicKey = (&bytes).try_into().unwrap();
+        let public_key: PublicKey = z32.as_str().try_into().unwrap();
 
         assert_eq!(public_key.to_uri_string(), expected);
     }
 
     #[test]
-    fn from_uri() {
-        let str = "pk:yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_path() {
-        let str = "https://yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no///foo/bar";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_query() {
-        let str = "https://yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no?foo=bar";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_hash() {
-        let str = "https://yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no#foo";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_subdomain() {
-        let str = "https://foo.bar.yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no#foo";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_trailing_dot() {
-        let str = "https://foo.yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no.";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_username() {
-        let str = "https://foo@yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no#foo";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_with_port() {
-        let str = "https://yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no:8888";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
-    fn from_uri_complex() {
-        let str = "https://foo@bar.yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no.:8888?q=v&a=b#foo";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[test]
     fn serde() {
-        let str = "yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
+        let (_, z32) = z32_key();
 
-        let public_key: PublicKey = str.try_into().unwrap();
+        let public_key: PublicKey = z32.as_str().try_into().unwrap();
 
         let bytes = postcard::to_allocvec(&public_key).unwrap();
 
-        assert_eq!(bytes, expected)
-    }
-
-    #[test]
-    fn from_uri_multiple_pkarr() {
-        // Should only catch the TLD.
-
-        let str = "https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
-        let expected = [
-            1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
-            207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-        ];
-
-        let public_key: PublicKey = str.try_into().unwrap();
-        assert_eq!(public_key.verifying_key().as_bytes(), &expected);
-    }
-
-    #[cfg(all(not(target_family = "wasm"), feature = "tls"))]
-    #[test]
-    fn pkcs8() {
-        let str = "yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
-        let public_key: PublicKey = str.try_into().unwrap();
-
-        let der = public_key.to_public_key_der();
-
-        assert_eq!(
-            der.as_bytes(),
-            [
-                // Algorithm and other stuff.
-                48, 42, 48, 5, 6, 3, 43, 101, 112, 3, 33, 0, //
-                // Key
-                1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254,
-                14, 207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
-            ]
-        )
-    }
-
-    #[cfg(all(not(target_family = "wasm"), feature = "tls"))]
-    #[test]
-    fn certificate() {
-        use rustls::SignatureAlgorithm;
-
-        let keypair = Keypair::from_secret_key(&[0; 32]);
-
-        let certified_key = keypair.to_rpk_certified_key();
-
-        assert_eq!(certified_key.key.algorithm(), SignatureAlgorithm::ED25519);
-
-        assert_eq!(
-            certified_key.end_entity_cert().unwrap().as_ref(),
-            [
-                48, 42, 48, 5, 6, 3, 43, 101, 112, 3, 33, 0, 59, 106, 39, 188, 206, 182, 164, 45,
-                98, 163, 168, 208, 42, 111, 13, 115, 101, 50, 21, 119, 29, 226, 67, 166, 58, 192,
-                72, 161, 139, 89, 218, 41,
-            ]
-        )
+        assert_eq!(bytes, public_key.to_bytes())
     }
 
     #[test]
     fn invalid_key() {
-        let key = "c1bkg8tfsyy8wcedtmw4fwhdmm7bbzhgg3z58tf43m5ow8w9mbus";
+        let key = [0xffu8; 32];
 
         assert_eq!(
-            PublicKey::try_from(key),
-            Err(PublicKeyError::InvalidEd25519PublicKey)
+            PublicKey::try_from(key.as_slice()),
+            Err(PublicKeyError::InvalidSecp256k1PublicKey)
         );
     }
 
@@ -649,7 +548,6 @@ mod tests {
 
             write(&temp_file_path, "invalidhex").unwrap();
 
-            // Try to read file with invalid hex data
             let read_keypair_result = Keypair::from_secret_key_file(&temp_file_path);
             assert!(read_keypair_result.is_err());
         }
@@ -660,7 +558,16 @@ mod tests {
 
             write(&temp_file_path, "abcd").unwrap();
 
-            // Try to read file with valid hex, but invalid length
+            let read_keypair_result = Keypair::from_secret_key_file(&temp_file_path);
+            assert!(read_keypair_result.is_err());
+        }
+
+        #[test]
+        fn test_read_keypair_invalid_scalar() {
+            let temp_file_path = NamedTempFile::new().unwrap().path().to_path_buf();
+
+            write(&temp_file_path, "00".repeat(32)).unwrap();
+
             let read_keypair_result = Keypair::from_secret_key_file(&temp_file_path);
             assert!(read_keypair_result.is_err());
         }

@@ -29,9 +29,13 @@ impl Keypair {
         let mut bytes = [0u8; SECRET_KEY_SIZE];
         bytes.copy_from_slice(secret_key_bytes);
 
-        Ok(Keypair {
-            keypair: pkarr::Keypair::from_secret_key(&bytes),
-        })
+        let keypair =
+            pkarr::Keypair::from_secret_key(&bytes).map_err(|_| ClientError::ValidationError {
+                context: "secret key".to_string(),
+                message: "Secret key is not a valid secp256k1 scalar".to_string(),
+            })?;
+
+        Ok(Keypair { keypair })
     }
 
     /// Get the public key as a z-base32 encoded string

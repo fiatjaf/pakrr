@@ -33,7 +33,7 @@ use tower_http::{cors::CorsLayer, timeout::RequestBodyDeadlineLayer, trace::Trac
 use tracing::info;
 
 use pkarr::{
-    dht::{DhtClient, DhtConfig, ReportPolicy},
+    dht::{DhtClient, DhtConfig},
     extra::lmdb_cache::LmdbCache,
     Timestamp, PKARR_DHT_STORED_NODES, PKARR_INVALID_SIGNED_PACKET_SEQ,
 };
@@ -56,7 +56,6 @@ const HTTP_REQUEST_BODY_TIMEOUT: Duration = Duration::from_secs(30);
 pub struct RelayBuilder {
     config: RelayConfig,
     dht: DhtConfig,
-    report_policy: ReportPolicy,
 }
 
 impl RelayBuilder {
@@ -64,7 +63,6 @@ impl RelayBuilder {
         Self {
             dht: dht_config(&config),
             config,
-            report_policy: ReportPolicy::mainnet(),
         }
     }
 
@@ -138,15 +136,6 @@ impl RelayBuilder {
         self
     }
 
-    /// Set the policy used to classify DHT query diagnostics.
-    ///
-    /// Defaults to [`ReportPolicy::mainnet`].
-    pub fn report_policy(&mut self, policy: ReportPolicy) -> &mut Self {
-        self.report_policy = policy;
-
-        self
-    }
-
     /// Allows mutating the DHT configuration.
     pub fn dht<F>(&mut self, f: F) -> &mut Self
     where
@@ -211,7 +200,6 @@ impl RelayBuilder {
             config.cache.maximum_ttl,
             cache,
             dht_client,
-            self.report_policy,
             rate_limiters.user_dht,
         );
         let state = AppState { dht };
@@ -269,7 +257,6 @@ impl Relay {
         builder
             .http_port(http_port)
             .disable_rate_limiter()
-            .report_policy(ReportPolicy::testnet())
             .request_timeout(Duration::from_millis(100));
         builder.dht.bootstrap = Some(to_socket_address_v4(bootstrap));
         builder.dht.server_mode = true;
@@ -285,7 +272,7 @@ impl Relay {
     /// because the possible Undefined Behavior (UB) if the lock file is broken.
     #[cfg(feature = "testnet")]
     pub async unsafe fn run_testnet() -> anyhow::Result<Self> {
-        let testnet = mainline::Testnet::builder(10).build()?;
+        let testnet = mainline::Testnet::new(10)?;
 
         // Leaking the testnet to avoid dropping and shutting them down.
         for node in testnet.nodes {
@@ -317,6 +304,10 @@ fn dht_config(config: &RelayConfig) -> DhtConfig {
     dht_config.port = config.mainline.port;
     dht_config.public_ip = config.mainline.public_ip;
     dht_config.request_timeout = Duration::from_secs(config.mainline.request_timeout_seconds);
+    if let Some(bootstrap) = &config.mainline.bootstrap {
+        let bootstrap: Vec<&str> = bootstrap.iter().map(String::as_str).collect();
+        dht_config.bootstrap = Some(to_socket_address_v4(&bootstrap));
+    }
     dht_config
 }
 
@@ -501,9 +492,28 @@ public_ip = "203.0.113.10"
         );
     }
 
+    #[test]
+    fn relay_config_maps_bootstrap_to_dht() {
+        let config: crate::config::RelayConfig = toml::from_str(
+            r#"
+[mainline]
+bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
+"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            dht_config(&config).bootstrap,
+            Some(vec![
+                "203.0.113.10:6881".parse().unwrap(),
+                "203.0.113.20:6882".parse().unwrap(),
+            ])
+        );
+    }
+
     #[tokio::test]
     async fn cors_exposes_invalid_signed_packet_seq_header() {
-        let testnet = mainline::Testnet::builder(2).build().unwrap();
+        let testnet = mainline::Testnet::new(2).unwrap();
         let relay = run_rate_limited_relay(&testnet).await;
 
         let response = reqwest::Client::new()
@@ -534,7 +544,7 @@ public_ip = "203.0.113.10"
 
     #[tokio::test]
     async fn user_dht_rate_limit_only_blocks_dht_operations() {
-        let testnet = mainline::Testnet::builder(2).build().unwrap();
+        let testnet = mainline::Testnet::new(2).unwrap();
         let relay = run_rate_limited_relay(&testnet).await;
         let http = reqwest::Client::new();
         let keypair = Keypair::random();
@@ -595,7 +605,7 @@ public_ip = "203.0.113.10"
 
     #[tokio::test]
     async fn trusted_header_controls_user_dht_rate_limits() {
-        let testnet = mainline::Testnet::builder(2).build().unwrap();
+        let testnet = mainline::Testnet::new(2).unwrap();
         let relay = run_rate_limited_relay_with_identity(
             &testnet,
             crate::ClientIdentityConfig::HttpHeader {

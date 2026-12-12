@@ -1,6 +1,6 @@
 # Security contract
 
-Pkarr maps Ed25519 identities to signed DNS records. The Rust library publishes
+Pkarr maps secp256k1 (BIP340 x-only) identities to signed DNS records. The Rust library publishes
 and resolves them; the relay bridges HTTP and DHT; JS/WASM bindings use relays.
 Pubky uses this to discover homeservers. Keys control publication and may
 authenticate services; failures can misdirect connections or deny discovery.
@@ -17,19 +17,17 @@ authority over those records, not the safety of their contents or destinations.
 Applications choose trusted identities and enforce authorization and
 destination restrictions; Pkarr does not make those decisions.
 
-Verification uses `ed25519-dalek`, secure key generation, `mainline` for DHT
+Verification uses `k256` (BIP340 Schnorr), secure key generation, a secp256k1 `dht` implementation for DHT
 authentication, and `simple-dns` parsing. Callers protect signing keys.
 Once records enter a [cache](pkarr/src/client/cache.rs), the client trusts
 their validity and key association. Cache implementations and storage therefore
 form part of the security boundary, alongside process and OS integrity.
 
-Discovery can delegate to another identity. Optional native
-[TLS verification](pkarr/src/extra/tls.rs) authenticates a resolved endpoint's
-key using `rustls`, not necessarily the original identity or a fixed snapshot
-of discovery records. Applications must handle endpoint changes and failures.
-Browser service connections instead rely on conventional HTTPS and its
-certificate trust model. See [supported configurations](docs/integration.md)
-and [TLS compatibility](design/tls.md).
+Discovery can delegate to another identity. Native TLS verification based on
+Pkarr identity keys is not available in the secp256k1 build, because TLS has no
+BIP340 Schnorr signature scheme. Applications must handle endpoint changes and
+failures, and rely on conventional HTTPS and its certificate trust model. See
+[supported configurations](docs/integration.md).
 
 ## Authenticity does not establish freshness or availability
 

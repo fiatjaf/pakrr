@@ -94,7 +94,15 @@ impl Default for ClientIdentityConfig {
 pub struct MainlineConfig {
     pub port: Option<u16>,
     pub public_ip: Option<Ipv4Addr>,
+    /// Bootstrap nodes for the DHT, for example the seeds of a private network.
+    ///
+    /// When `None`, the DHT implementation's default bootstrap nodes are used.
+    #[serde(default)]
+    pub bootstrap: Option<Vec<String>>,
     /// Maximum duration of an individual DHT request, in seconds.
+    ///
+    /// The current DHT implementation uses an adaptive timeout and ignores
+    /// this value.
     #[serde(default = "default_mainline_request_timeout_seconds")]
     pub request_timeout_seconds: u64,
 }
@@ -104,6 +112,7 @@ impl Default for MainlineConfig {
         Self {
             port: None,
             public_ip: None,
+            bootstrap: None,
             request_timeout_seconds: default_mainline_request_timeout_seconds(),
         }
     }

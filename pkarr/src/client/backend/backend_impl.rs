@@ -5,7 +5,7 @@ use url::Url;
 
 use crate::client::{BuildError, PublishError, ResolveError};
 #[cfg(dht)]
-use crate::dht::{DhtClient, DhtConfig, ReportPolicy};
+use crate::dht::{DhtClient, DhtConfig};
 use crate::{PublicKey, SignedPacket, StoredNodeCount};
 
 #[cfg(all(dht, relays))]
@@ -42,12 +42,9 @@ impl Backend {
     }
 
     #[cfg(dht)]
-    pub(in crate::client) fn dht(
-        config: DhtConfig,
-        report_policy: ReportPolicy,
-    ) -> Result<Self, BuildError> {
+    pub(in crate::client) fn dht(config: DhtConfig) -> Result<Self, BuildError> {
         let client = DhtClient::build(config).map_err(BuildError::DhtBuildError)?;
-        Ok(Self::Dht(DhtBackend::new(client, report_policy)))
+        Ok(Self::Dht(DhtBackend::new(client)))
     }
 
     /// Combine a DHT backend with a relay backend into a combined backend.

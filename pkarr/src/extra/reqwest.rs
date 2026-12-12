@@ -52,14 +52,9 @@ impl std::fmt::Display for CouldNotResolveHost {
 mod reqwest_builder {
     impl From<crate::Client> for ::reqwest::ClientBuilder {
         /// Create a [reqwest::ClientBuilder] from this Pkarr client,
-        /// using it as a [dns_resolver][::reqwest::ClientBuilder::dns_resolver],
-        /// and a [preconfigured_tls][::reqwest::ClientBuilder::use_preconfigured_tls] client
-        /// config that uses [rustls::crypto::ring::default_provider()] and follows the
-        /// [tls for pkarr domains](https://github.com/pubky/pkarr/blob/main/design/tls.md) spec.
+        /// using it as a [dns_resolver][::reqwest::ClientBuilder::dns_resolver].
         fn from(client: crate::Client) -> Self {
-            ::reqwest::ClientBuilder::new()
-                .dns_resolver(std::sync::Arc::new(client.clone()))
-                .use_preconfigured_tls(rustls::ClientConfig::from(client))
+            ::reqwest::ClientBuilder::new().dns_resolver(std::sync::Arc::new(client.clone()))
         }
     }
 }

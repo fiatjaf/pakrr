@@ -17,7 +17,7 @@ This includes both DHT and relay support, suitable for most server applications.
 
 ### Key utilities
 
-Ed25519 key utilities for identity management are always available, including
+secp256k1 key utilities for identity management are always available, including
 when default features are disabled.
 
 ```toml
@@ -25,7 +25,7 @@ pkarr = { version = "7", default-features = false }
 ```
 
 Provides:
-- `Keypair` - Generate and manage Ed25519 keypairs
+- `Keypair` - Generate and manage secp256k1 keypairs
 - `PublicKey` - Handle public keys and derive z-base32 identifiers
 
 ## Core Features
@@ -102,14 +102,6 @@ This feature makes `pkarr::extra::lmdb_cache::LmdbCache` available. It does not
 change the client's default in-memory cache; create an `LmdbCache` and pass it
 to `ClientBuilder::cache()` to use it.
 
-### `tls`
-
-TLS certificate support for secure connections. Enables `endpoints`.
-
-```toml
-pkarr = { version = "7", features = ["tls"] }
-```
-
 ### `reqwest-resolve`
 
 Implement `reqwest::dns::Resolve` trait for the Client. Enables `endpoints`.
@@ -120,7 +112,7 @@ pkarr = { version = "7", features = ["reqwest-resolve"] }
 
 ### `reqwest-builder`
 
-Create a `reqwest::ClientBuilder` from the Pkarr Client. Enables `tls` and `reqwest-resolve`.
+Create a `reqwest::ClientBuilder` from the Pkarr Client. Enables `reqwest-resolve`.
 
 ```toml
 pkarr = { version = "7", features = ["reqwest-builder"] }
@@ -131,7 +123,7 @@ pkarr = { version = "7", features = ["reqwest-builder"] }
 ### `extra`
 
 All extra features for native client applications. This enables `lmdb-cache`
-and `reqwest-builder`; `reqwest-builder` enables `tls`, `reqwest-resolve`, and
+and `reqwest-builder`; `reqwest-builder` enables `reqwest-resolve` and
 `endpoints`.
 
 ```toml
@@ -169,7 +161,6 @@ pkarr = { version = "7", features = ["full"] }
 | `relays` | Yes | Yes |
 | `lmdb-cache` | Yes | No |
 | `endpoints` | Yes | Yes |
-| `tls` | Yes | No |
 
 ## Minimal Configurations
 

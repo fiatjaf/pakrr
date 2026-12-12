@@ -100,7 +100,7 @@ Relay payload is a subset of the [Canonical encoding](./base.md#Encoding), omitt
 ```abnf
 RelayPayload = signature timestamp dns-packet
 
-signature   = 64 OCTET ; ed25519 signature over encoded DNS packet
+signature   = 64 OCTET ; BIP340 Schnorr signature over encoded DNS packet
 timestamp   =  8 OCTET ; big-endian UNIX timestamp in microseconds
 dns-packet  =  * OCTET ; compressed encoded DNS answer packet, less than 1000 bytes
 ```

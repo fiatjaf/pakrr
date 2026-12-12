@@ -1,6 +1,6 @@
 # Pkarr
 
-Pkarr turns Ed25519 public keys into sovereign domain names. This crate creates
+Pkarr turns secp256k1 (BIP340 x-only) public keys into sovereign domain names. This crate creates
 and verifies signed DNS packets, then publishes and resolves them through the
 [Mainline DHT](https://github.com/Pubky/mainline), HTTP relays, or both.
 
