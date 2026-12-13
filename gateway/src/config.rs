@@ -96,10 +96,18 @@ impl Default for ClientIdentityConfig {
 pub struct NostrlineConfig {
     pub port: Option<u16>,
     pub public_ip: Option<Ipv4Addr>,
+    /// Run the internal DHT node in server mode from startup, so other nodes
+    /// can use it as a bootstrap node.
+    ///
+    /// When `false`, the DHT node uses nostrline's adaptive mode and may stay
+    /// in client mode if its port is not reachable from the Internet.
+    #[serde(default)]
+    pub bootstrap_node: bool,
     /// Bootstrap nodes for the DHT.
     ///
     /// When `None`, the default secp256k1 nodes (`njump.me:6881` and
-    /// `cantillon.fiatjaf.com:6881`) are used.
+    /// `cantillon.fiatjaf.com:6881`) are used. Set to an empty list to run a
+    /// bootstrap node for an isolated network.
     #[serde(default)]
     pub bootstrap: Option<Vec<String>>,
     /// Maximum duration of an individual DHT request, in seconds.
@@ -115,6 +123,7 @@ impl Default for NostrlineConfig {
         Self {
             port: None,
             public_ip: None,
+            bootstrap_node: false,
             bootstrap: None,
             request_timeout_seconds: default_nostrline_request_timeout_seconds(),
         }

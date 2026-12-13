@@ -8,6 +8,37 @@ The default mode, `direct`, uses the TCP peer address and ignores forwarding
 headers. Behind a reverse proxy, all visitors share that proxy's IP-based
 limits.
 
+## Run as a bootstrap DHT node
+
+A gateway always runs an internal DHT node, but by default that node uses
+nostrline's adaptive mode and may stay in client mode when its UDP port is not
+reachable from the Internet. To make the gateway itself a bootstrap node, set:
+
+```toml
+[nostrline]
+port = 6881
+public_ip = "203.0.113.10" # optional, recommended for a public node
+bootstrap_node = true
+```
+
+This starts the DHT node in server mode immediately, so other nodes can use the
+gateway's UDP address (`gateway.example.com:6881`) as a bootstrap node. Keep
+`nostrline.port` stable and make sure the UDP port is reachable.
+
+The same settings are available as flags or environment variables:
+`--bootstrap-node`, `--dht-port`, `--public-ip`, `--bootstrap`, and
+`--no-bootstrap` (or `PAKRR_GATEWAY_BOOTSTRAP_NODE`, `PAKRR_GATEWAY_DHT_PORT`,
+`PAKRR_GATEWAY_PUBLIC_IP`, `PAKRR_GATEWAY_BOOTSTRAP`, and
+`PAKRR_GATEWAY_NO_BOOTSTRAP`). Flags and environment variables override the
+configuration file. To run two bootstrap nodes where one connects through the
+other, start the first with `PAKRR_GATEWAY_NO_BOOTSTRAP=true`, then start the
+second with `PAKRR_GATEWAY_BOOTSTRAP=first.example.com:6881`. See the
+[systemd example](../gateway/systemd/pakrr-gateway.service) for an example.
+
+The internal node still uses the configured or default bootstrap list, so it can
+join the existing network. To run a bootstrap node for an isolated network, also
+set `bootstrap = []`.
+
 ## Filter incoming DHT requests
 
 If you embed the gateway in a Rust application, you can set

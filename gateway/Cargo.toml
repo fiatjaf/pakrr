@@ -42,7 +42,7 @@ tower_governor = { version = "0.8", default-features = false, features = ["axum"
 governor = { version = "0.10", default-features = false}
 serde = { version = "1", features = ["derive"] }
 toml = "1"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 httpdate = "1"
 url = "2"
 pakrr = { path = "../pakrr", version = "9.0", default-features = false, features = [

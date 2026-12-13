@@ -73,6 +73,24 @@ impl GatewayBuilder {
         self
     }
 
+    /// Set the maximum number of simultaneous HTTP connections.
+    ///
+    /// Defaults to `1_024`.
+    pub fn http_max_connections(&mut self, max_connections: usize) -> &mut Self {
+        self.config.http.max_connections = max_connections;
+
+        self
+    }
+
+    /// Set the maximum age of an HTTP connection, in seconds.
+    ///
+    /// Defaults to `300`.
+    pub fn http_max_connection_age_seconds(&mut self, seconds: u64) -> &mut Self {
+        self.config.http.max_connection_age_seconds = seconds;
+
+        self
+    }
+
     /// Set how HTTP requests identify clients for IP-based rate limits.
     ///
     /// Defaults to the TCP peer address. Header mode requires a nonempty proxy
@@ -104,7 +122,17 @@ impl GatewayBuilder {
     ///
     /// Defaults to the path to the user's data directory
     pub fn storage(&mut self, storage: PathBuf) -> &mut Self {
-        self.config.cache.path = Some(storage.join(CACHE_DIR));
+        self.cache_path(storage)
+    }
+
+    /// Set the cache directory.
+    ///
+    /// This Gateway's cache will be stored in a subdirectory (`pakrr-cache`) inside
+    /// that directory.
+    ///
+    /// Defaults to a temporary directory.
+    pub fn cache_path(&mut self, path: PathBuf) -> &mut Self {
+        self.config.cache.path = Some(path);
 
         self
     }
@@ -114,6 +142,24 @@ impl GatewayBuilder {
     /// Defaults to `1_000_000`
     pub fn cache_size(&mut self, size: usize) -> &mut Self {
         self.config.cache.size = size;
+
+        self
+    }
+
+    /// Set the minimum TTL for cached packets, in seconds.
+    ///
+    /// Defaults to [`pakrr::DEFAULT_MINIMUM_TTL`].
+    pub fn minimum_ttl(&mut self, ttl: u32) -> &mut Self {
+        self.config.cache.minimum_ttl = ttl;
+
+        self
+    }
+
+    /// Set the maximum TTL for cached packets, in seconds.
+    ///
+    /// Defaults to [`pakrr::DEFAULT_MAXIMUM_TTL`].
+    pub fn maximum_ttl(&mut self, ttl: u32) -> &mut Self {
+        self.config.cache.maximum_ttl = ttl;
 
         self
     }
@@ -142,6 +188,47 @@ impl GatewayBuilder {
         F: FnOnce(&mut DhtConfig) -> &mut DhtConfig,
     {
         f(&mut self.dht);
+
+        self
+    }
+
+    /// Set the UDP port of the internal DHT node.
+    ///
+    /// When omitted, the DHT implementation picks an ephemeral port.
+    pub fn dht_port(&mut self, port: u16) -> &mut Self {
+        self.config.nostrline.port = Some(port);
+        self.dht.port = Some(port);
+
+        self
+    }
+
+    /// Set the known public IPv4 address of the internal DHT node.
+    ///
+    /// Used to generate a BEP 42 secure node ID.
+    pub fn public_ip(&mut self, public_ip: Ipv4Addr) -> &mut Self {
+        self.config.nostrline.public_ip = Some(public_ip);
+        self.dht.public_ip = Some(public_ip);
+
+        self
+    }
+
+    /// Run the internal DHT node in server mode from startup.
+    ///
+    /// This lets other DHT nodes use this gateway as a bootstrap node. When
+    /// disabled, the DHT node uses nostrline's adaptive mode.
+    pub fn bootstrap_node(&mut self, enabled: bool) -> &mut Self {
+        self.config.nostrline.bootstrap_node = enabled;
+        self.dht.server_mode = enabled;
+
+        self
+    }
+
+    /// Set the DHT nodes used to bootstrap discovery.
+    ///
+    /// This replaces the default bootstrap list. Pass an empty slice to start
+    /// a bootstrap node for an isolated network.
+    pub fn bootstrap<T: ToSocketAddrs>(&mut self, bootstrap: &[T]) -> &mut Self {
+        self.dht.bootstrap = Some(to_socket_address_v4(bootstrap));
 
         self
     }
@@ -225,6 +312,17 @@ impl Gateway {
         GatewayBuilder::from_config(GatewayConfig::default())
     }
 
+    /// Create a builder from a configuration file.
+    ///
+    /// The returned builder can be further customized before calling
+    /// [`GatewayBuilder::run`].
+    pub async fn builder_from_config_file(
+        config_path: impl AsRef<Path>,
+    ) -> anyhow::Result<GatewayBuilder> {
+        let config = GatewayConfig::load(config_path).await?;
+        Ok(GatewayBuilder::from_config(config))
+    }
+
     /// Run a [Gateway] with a configuration file path.
     ///
     /// # Safety
@@ -233,8 +331,8 @@ impl Gateway {
     pub async unsafe fn run_with_config_file(
         config_path: impl AsRef<Path>,
     ) -> anyhow::Result<Self> {
-        let config = GatewayConfig::load(config_path).await?;
-        unsafe { GatewayBuilder::from_config(config).run().await }
+        let builder = Self::builder_from_config_file(config_path).await?;
+        unsafe { builder.run().await }
     }
 
     /// Run an ephemeral Pakrr gateway on a random port number for testing purposes.
@@ -303,6 +401,7 @@ fn dht_config(config: &GatewayConfig) -> DhtConfig {
     let mut dht_config = DhtConfig::default();
     dht_config.port = config.nostrline.port;
     dht_config.public_ip = config.nostrline.public_ip;
+    dht_config.server_mode = config.nostrline.bootstrap_node;
     dht_config.request_timeout = Duration::from_secs(config.nostrline.request_timeout_seconds);
     if let Some(bootstrap) = &config.nostrline.bootstrap {
         let bootstrap: Vec<&str> = bootstrap.iter().map(String::as_str).collect();
@@ -397,7 +496,7 @@ pub(crate) struct AppState {
 
 #[cfg(test)]
 mod tests {
-    use std::{net::Ipv4Addr, num::NonZeroU32, time::Duration};
+    use std::{net::Ipv4Addr, num::NonZeroU32, path::PathBuf, time::Duration};
 
     use http::StatusCode;
     use pakrr::{
@@ -508,6 +607,60 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
                 "203.0.113.10:6881".parse().unwrap(),
                 "203.0.113.20:6882".parse().unwrap(),
             ])
+        );
+    }
+
+    #[test]
+    fn bootstrap_node_enables_dht_server_mode() {
+        let config: crate::config::GatewayConfig =
+            toml::from_str("[nostrline]\nbootstrap_node = true").unwrap();
+
+        assert!(dht_config(&config).server_mode);
+    }
+
+    #[test]
+    fn dht_server_mode_is_disabled_by_default() {
+        let config = crate::config::GatewayConfig::default();
+
+        assert!(!dht_config(&config).server_mode);
+    }
+
+    #[test]
+    fn bootstrap_node_can_use_an_isolated_bootstrap_list() {
+        let config: crate::config::GatewayConfig =
+            toml::from_str("[nostrline]\nbootstrap_node = true\nbootstrap = []").unwrap();
+
+        let dht_config = dht_config(&config);
+        assert!(dht_config.server_mode);
+        assert_eq!(dht_config.bootstrap, Some(vec![]));
+    }
+
+    #[test]
+    fn builder_overrides_bootstrap_settings() {
+        let mut builder = Gateway::builder();
+        builder
+            .bootstrap_node(true)
+            .bootstrap(&["127.0.0.1:6881"])
+            .dht_port(6882)
+            .public_ip(Ipv4Addr::new(203, 0, 113, 10));
+
+        assert!(builder.dht.server_mode);
+        assert_eq!(
+            builder.dht.bootstrap,
+            Some(vec!["127.0.0.1:6881".parse().unwrap()])
+        );
+        assert_eq!(builder.dht.port, Some(6882));
+        assert_eq!(builder.dht.public_ip, Some(Ipv4Addr::new(203, 0, 113, 10)));
+    }
+
+    #[test]
+    fn storage_path_gets_the_cache_subdirectory_once() {
+        let mut builder = Gateway::builder();
+        builder.storage(PathBuf::from("/var/lib/pakrr-gateway"));
+
+        assert_eq!(
+            builder.config.cache.path,
+            Some(PathBuf::from("/var/lib/pakrr-gateway"))
         );
     }
 
