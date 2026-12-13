@@ -24,7 +24,7 @@ The canonical serialization then for Signed Pakrr packet is as follows:
 SignedPacket = public-key signature timestamp dns-packet
 
 public-key  = 32 OCTET ; secp256k1 x-only public key
-signature   = 64 OCTET ; BIP340 Schnorr signature over the timestamp and encoded DNS packet
+signature   = 64 OCTET ; BIP340 Schnorr signature over the signing Nostr event
 timestamp   =  8 OCTET ; big-endian UNIX timestamp in microseconds
 dns-packet  =  * OCTET ; compressed encoded DNS answer packet, less than 1000 bytes
 ```
@@ -44,31 +44,34 @@ Because the TLD in Pakrr is so long, packets should be [compressed](https://data
 
 ### Signing
 
-Signing follows the [bep_0044](https://www.bittorrent.org/beps/bep_0044.html) specification for signing Mutable Items, enabling SignedPackets to be published on the Mainline DHT.
+Packets are signed through a [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) event used as a signing envelope. The event has kind `20007`, no tags, `created_at` equal to the packet `timestamp` in seconds (`timestamp / 1_000_000`), and the compressed DNS packet base64-encoded in `content`:
 
-The signable timestamp and dns packet is bencoded as follows:
-
-```abnf
-signable          = prefix dns-packet
-
-prefix            = "3:seqi" timestamp "e1:v" dns-packet-length ":"
-dns-packet        = * OCTET ; compressed encoded DNS answer packet, less than 1000 bytes
-
-timestamp         = 1*DIGIT ; Integer representing the timestamp
-dns-packet-length = 1*DIGIT ; Integer representing the length of the encoded DNS packet
+```json
+[0, "<public-key-hex>", <timestamp-seconds>, 20007, [], "<base64 dns-packet>"]
 ```
+
+That array is the canonical NIP-01 serialization: the event id is its SHA-256, and the signature is the BIP340 signature over the event id. The event itself is not stored or published. The DHT stores the DNS packet bytes directly and reconstructs the same array from the public key, `seq`, and value when verifying.
+
+The DHT mutable item uses the [BEP44](https://www.bittorrent.org/beps/bep_0044.html) message layout, but the `sig` field is the Nostr event signature described above, not BEP44's bencode signature:
+
+| DHT field | Value |
+| --------- | ----- |
+| k         | public key |
+| seq       | timestamp |
+| sig       | Nostr event signature |
+| v         | compressed DNS packet |
 
 ### Verification
 
 Implementations should verify the following upon receiving a candidate signed packet for public key:
 
 1. Timestamp is more recent than what they already have in cache
-2. Signature over the signable bencoded timestamp and dns packet, is valid for the public key
+2. Reconstructing `[0, "<public-key-hex>", seq, 20007, [], "<base64 v>"]` and checking the signature against the public key succeeds
 3. DNS packet can be parsed correctly
 
 ## Publishing and resolving
 
-Signed packets are published and resolved through [Mainline Dht](https://www.bittorrent.org/beps/bep_0005.html), using the extension to store [mutable arbitrary data](https://www.bittorrent.org/beps/bep_0044.html).
+Signed packets are published and resolved through a Mainline-compatible DHT using the [BEP44](https://www.bittorrent.org/beps/bep_0044.html) mutable-item message format, with the Nostr event signature above in place of BEP44's bencode signature.
 
 To publish a signed packet, it should be converted to a DHT `put message` arguments:
 

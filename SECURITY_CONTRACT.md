@@ -18,7 +18,9 @@ Applications choose trusted identities and enforce authorization and
 destination restrictions; Pakrr does not make those decisions.
 
 Verification uses `k256` (BIP340 Schnorr), secure key generation, a secp256k1 `dht` implementation for DHT
-authentication, and `simple-dns` parsing. Callers protect signing keys.
+authentication, and `simple-dns` parsing. Packets are signed through a NIP-01 Nostr event (kind `20007`) that binds the
+public key, packet timestamp at whole-second precision, and compressed DNS packet; the DHT item reconstructs that
+event for verification. Callers protect signing keys.
 Once records enter a [cache](pakrr/src/client/cache.rs), the client trusts
 their validity and key association. Cache implementations and storage therefore
 form part of the security boundary, alongside process and OS integrity.

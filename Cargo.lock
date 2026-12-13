@@ -566,6 +566,7 @@ dependencies = [
 name = "dht"
 version = "8.0.0"
 dependencies = [
+ "base64",
  "crc",
  "document-features",
  "dyn-clone",
@@ -1720,6 +1721,7 @@ dependencies = [
  "axum",
  "axum-server",
  "base32",
+ "base64",
  "bech32",
  "byteorder",
  "bytes",

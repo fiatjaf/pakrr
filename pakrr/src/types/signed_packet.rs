@@ -1,6 +1,7 @@
 //! Signed DNS packet
 
 use crate::{Keypair, PublicKey};
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use bytes::{Bytes, BytesMut};
 use k256::schnorr::{Error as SignatureError, Signature};
 use self_cell::self_cell;
@@ -119,6 +120,22 @@ impl SignedPacketBuilder {
         self
     }
 
+    /// Build the DNS packet without signing it.
+    ///
+    /// Returns the packet timestamp and the compressed DNS packet bytes. Use
+    /// [SignedPacket::signing_event] with these bytes to obtain the exact Nostr
+    /// event serialization that must be signed, then pass the resulting
+    /// signature to [SignedPacket::from_signature_bytes].
+    pub fn build_unsigned(
+        &self,
+        public_key: &PublicKey,
+    ) -> Result<(Timestamp, Vec<u8>), SignedPacketBuildError> {
+        let timestamp = self.timestamp.unwrap_or_else(Timestamp::now);
+        let encoded_packet = encode_packet(public_key, &self.records)?;
+
+        Ok((timestamp, encoded_packet))
+    }
+
     /// Alias to [Self::sign]
     pub fn build(self, keypair: &Keypair) -> Result<SignedPacket, SignedPacketBuildError> {
         self.sign(keypair)
@@ -133,6 +150,9 @@ impl SignedPacketBuilder {
         SignedPacket::new(keypair, &self.records, timestamp)
     }
 }
+
+/// Kind of the Nostr event used as the signing envelope for packets.
+pub const SIGNED_PACKET_EVENT_KIND: u64 = 20007;
 
 const DOT: char = '.';
 
@@ -262,33 +282,13 @@ impl SignedPacket {
         answers: &[ResourceRecord<'_>],
         timestamp: Timestamp,
     ) -> Result<SignedPacket, SignedPacketBuildError> {
-        let mut packet = Packet::new_reply(0);
+        let encoded_packet = encode_packet(&keypair.public_key(), answers)?;
 
-        let origin = keypair.public_key().to_npub();
-
-        // Normalize names to the origin TLD
-        let normalized_names: Vec<String> = answers
-            .iter()
-            .map(|answer| normalize_name(&origin, answer.name.to_string()))
-            .collect();
-
-        answers.iter().enumerate().for_each(|(index, answer)| {
-            packet.answers.push(ResourceRecord::new(
-                Name::new_unchecked(&normalized_names[index]).to_owned(),
-                answer.class,
-                answer.ttl,
-                answer.rdata.clone(),
-            ))
-        });
-
-        // Encode the packet as `v` and verify its length
-        let encoded_packet = packet.build_bytes_vec_compressed()?;
-
-        if encoded_packet.len() > 1000 {
-            return Err(SignedPacketBuildError::PacketTooLarge(encoded_packet.len()));
-        }
-
-        let signature = keypair.sign(&signable(timestamp.as_u64(), &encoded_packet));
+        let signature = keypair.sign(&nostr_event(
+            &keypair.public_key(),
+            timestamp.as_u64(),
+            &encoded_packet,
+        ));
 
         Ok(SignedPacket {
             inner: Inner::try_from_parts(
@@ -313,6 +313,44 @@ impl SignedPacket {
         bytes.extend_from_slice(payload);
 
         SignedPacket::from_bytes(&bytes.into())
+    }
+
+    /// Returns the NIP-01 canonical event serialization that must be signed.
+    ///
+    /// This is the exact byte string a Nostr signer hashes to produce the event
+    /// id and then signs. It is useful with NIP-07 or NIP-46 signers that only
+    /// expose `signEvent`: build the DNS packet without a signature using
+    /// [SignedPacketBuilder::build_unsigned], pass those bytes here, sign the
+    /// result, and construct the packet with [Self::from_signature_bytes].
+    pub fn signing_event(
+        public_key: &PublicKey,
+        timestamp: Timestamp,
+        encoded_packet: &[u8],
+    ) -> Vec<u8> {
+        nostr_event(public_key, timestamp.as_u64(), encoded_packet).into_vec()
+    }
+
+    /// Creates a [SignedPacket] from an external signature over [Self::signing_event].
+    ///
+    /// The signature is the 64-byte BIP340 Schnorr signature from the Nostr
+    /// event. This verifies the signature and the DNS encoding.
+    pub fn from_signature_bytes(
+        public_key: &PublicKey,
+        timestamp: Timestamp,
+        encoded_packet: &[u8],
+        signature: &[u8],
+    ) -> Result<SignedPacket, SignedPacketVerifyError> {
+        let signature = Signature::try_from(signature)?;
+        let mut bytes = BytesMut::with_capacity(
+            PUBLIC_KEY_LENGTH + SIGNATURE_LENGTH + TIMESTAMP_LENGTH + encoded_packet.len(),
+        );
+
+        bytes.extend_from_slice(public_key.as_bytes());
+        bytes.extend_from_slice(&signature.to_bytes());
+        bytes.extend_from_slice(&timestamp.to_bytes());
+        bytes.extend_from_slice(encoded_packet);
+
+        Self::from_bytes(&bytes.into())
     }
 
     // === Getters ===
@@ -382,8 +420,11 @@ impl SignedPacket {
             .expect("SignedPacket::public_key()")
     }
 
-    /// Returns the [Signature] of the the bencoded sequence number concatenated with the
-    /// encoded and compressed packet, as defined in [BEP_0044](https://www.bittorrent.org/beps/bep_0044.html)
+    /// Returns the [Signature] over the Nostr event that authenticates this packet.
+    ///
+    /// The signed message is the NIP-01 canonical serialization of an event with
+    /// kind `20007`, no tags, and the compressed DNS packet base64-encoded in its
+    /// `content`.
     pub fn signature(&self) -> Signature {
         Signature::try_from(&self.as_bytes()[PUBLIC_KEY_LENGTH..TIMESTAMP_OFFSET])
             .expect("SignedPacket::signature()")
@@ -562,7 +603,10 @@ impl SignedPacket {
 
         let encoded_packet = &bytes[HEADER_LENGTH..];
 
-        public_key.verify(&signable(timestamp, encoded_packet), &signature)?;
+        public_key.verify(
+            &nostr_event(&public_key, timestamp, encoded_packet),
+            &signature,
+        )?;
 
         Ok(SignedPacket {
             inner: Inner::try_from_bytes(bytes.to_owned())?,
@@ -581,10 +625,58 @@ impl SignedPacket {
     }
 }
 
-fn signable(timestamp: u64, v: &[u8]) -> Box<[u8]> {
-    let mut signable = format!("3:seqi{}e1:v{}:", timestamp, v.len()).into_bytes();
-    signable.extend(v);
-    signable.into()
+fn encode_packet(
+    public_key: &PublicKey,
+    answers: &[ResourceRecord<'_>],
+) -> Result<Vec<u8>, SignedPacketBuildError> {
+    let mut packet = Packet::new_reply(0);
+
+    let origin = public_key.to_npub();
+
+    // Normalize names to the origin TLD
+    let normalized_names: Vec<String> = answers
+        .iter()
+        .map(|answer| normalize_name(&origin, answer.name.to_string()))
+        .collect();
+
+    answers.iter().enumerate().for_each(|(index, answer)| {
+        packet.answers.push(ResourceRecord::new(
+            Name::new_unchecked(&normalized_names[index]).to_owned(),
+            answer.class,
+            answer.ttl,
+            answer.rdata.clone(),
+        ))
+    });
+
+    // Encode the packet as `v` and verify its length
+    let encoded_packet = packet.build_bytes_vec_compressed()?;
+
+    if encoded_packet.len() > 1000 {
+        return Err(SignedPacketBuildError::PacketTooLarge(encoded_packet.len()));
+    }
+
+    Ok(encoded_packet)
+}
+
+/// NIP-01 canonical serialization of the Nostr event used to sign a packet.
+///
+/// The event has kind `20007`, no tags, `created_at` set to the packet timestamp
+/// in seconds (the packet stores microseconds), and the compressed DNS packet
+/// encoded as standard base64 in `content`. The event is only a signing
+/// envelope: the DHT stores the DNS packet bytes and the signature, and
+/// reconstructs this same serialization when verifying.
+fn nostr_event(public_key: &PublicKey, timestamp_micros: u64, v: &[u8]) -> Box<[u8]> {
+    let pubkey: String = public_key
+        .as_bytes()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let content = BASE64.encode(v);
+    let created_at = timestamp_micros / 1_000_000;
+
+    format!("[0,\"{pubkey}\",{created_at},{SIGNED_PACKET_EVENT_KIND},[],\"{content}\"]")
+        .into_bytes()
+        .into()
 }
 
 fn normalize_name(origin: &str, name: String) -> String {
@@ -834,6 +926,85 @@ mod tests {
             &signed_packet.to_relay_payload()
         )
         .is_ok());
+    }
+
+    #[test]
+    fn signs_nostr_event_envelope() {
+        let keypair = Keypair::random();
+        let timestamp = Timestamp::from(1_700_000_000_123_456);
+        let packet = SignedPacket::builder()
+            .timestamp(timestamp)
+            .txt("_foo".try_into().unwrap(), "hello".try_into().unwrap(), 30)
+            .sign(&keypair)
+            .unwrap();
+
+        let timestamp = packet.timestamp().as_u64();
+        let created_at = timestamp / 1_000_000;
+        let event = nostr_event(&packet.public_key(), timestamp, &packet.encoded_packet());
+        let event = std::str::from_utf8(&event).unwrap();
+        let pubkey: String = keypair
+            .public_key()
+            .as_bytes()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        let content = BASE64.encode(packet.encoded_packet());
+
+        assert!(event.starts_with(&format!("[0,\"{pubkey}\",{created_at},20007,[],\"")));
+        assert!(event.ends_with("\"]"));
+        assert!(event.contains(&content));
+        assert!(!event.contains(&timestamp.to_string()));
+
+        assert!(packet
+            .public_key()
+            .verify(event.as_bytes(), &packet.signature())
+            .is_ok());
+
+        // The signature binds the timestamp at whole-second precision.
+        let same_second = nostr_event(
+            &packet.public_key(),
+            timestamp + 1,
+            &packet.encoded_packet(),
+        );
+        assert!(packet
+            .public_key()
+            .verify(&same_second, &packet.signature())
+            .is_ok());
+
+        let next_second = nostr_event(
+            &packet.public_key(),
+            timestamp + 1_000_000,
+            &packet.encoded_packet(),
+        );
+        assert!(packet
+            .public_key()
+            .verify(&next_second, &packet.signature())
+            .is_err());
+    }
+
+    #[test]
+    fn external_signature_matches_native_signing() {
+        let keypair = Keypair::random();
+        let builder = SignedPacket::builder().timestamp(Timestamp::from(42)).txt(
+            "_foo".try_into().unwrap(),
+            "hello".try_into().unwrap(),
+            30,
+        );
+
+        let (timestamp, encoded_packet) = builder.build_unsigned(&keypair.public_key()).unwrap();
+        let event = SignedPacket::signing_event(&keypair.public_key(), timestamp, &encoded_packet);
+        let signature = keypair.sign(&event);
+
+        let external = SignedPacket::from_signature_bytes(
+            &keypair.public_key(),
+            timestamp,
+            &encoded_packet,
+            &signature.to_bytes(),
+        )
+        .unwrap();
+        let native = builder.sign(&keypair).unwrap();
+
+        assert_eq!(external.as_bytes(), native.as_bytes());
     }
 
     #[test]

@@ -135,8 +135,8 @@ impl Keypair {
     }
 }
 
-/// x-only secp256k1 public key to verify a BIP340 Schnorr signature over dns
-/// [Packet](crate::SignedPacket)s.
+/// x-only secp256k1 public key to verify the BIP340 Schnorr signature over the
+/// Nostr event that authenticates dns [Packet](crate::SignedPacket)s.
 ///
 /// It is formatted as a NIP-19 `npub` and can also be parsed from z-base32 for
 /// backward compatibility.

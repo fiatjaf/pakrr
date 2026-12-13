@@ -18,6 +18,7 @@ categories = ["network-programming"]
 
 [dependencies]
 base32 = "0.5"
+base64 = { version = "0.23", optional = true }
 bech32 = "0.11"
 document-features = "0.2"
 k256 = { version = "0.14", default-features = false, features = ["schnorr", "std"] }
@@ -109,6 +110,7 @@ cfg_aliases = "0.2"
 
 [features]
 signed_packet = [
+  "dep:base64",
   "dep:simple-dns",
   "dep:httpdate",
   "dep:js-sys",

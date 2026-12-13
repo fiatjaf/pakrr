@@ -9,7 +9,7 @@ Resolvers are a special kind of DHT nodes. Like to bootstrapping nodes they are 
 
 Once a resolver receive a `get` request for a mutable value, it checks its big cache of Signed Pakrr packets.
 
-On cache hit, the resolver returns the packet encoded as defined in [Bep_0044](https://www.bittorrent.org/beps/bep_0044.html).
+On cache hit, the resolver returns the signed packet encoded as described in [Base](./base.md).
 
 On cache miss, the resolver queries the DHT itself, so subsequent requests to the same Pakrr key can be served from the cache.
 

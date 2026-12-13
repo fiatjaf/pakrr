@@ -10,7 +10,7 @@ mod timestamp;
 pub use keys::{Keypair, PublicKey, SecretKey};
 pub use resolve_policy::ResolvePolicy;
 #[cfg(feature = "signed_packet")]
-pub use signed_packet::{SignedPacket, SignedPacketBuilder};
+pub use signed_packet::{SignedPacket, SignedPacketBuilder, SIGNED_PACKET_EVENT_KIND};
 #[cfg(feature = "signed_packet")]
 pub use timestamp::Timestamp;
 

@@ -33,9 +33,9 @@ Body is described at [Payload](#Payload) encoding section.
 `Pakrr-Dht-Stored-Nodes` tells clients how many DHT nodes acknowledged storing the packet.
 
 On receiving a PUT request, the relay server should:
-1. Encode the `seq` and `v` to a *bencode* message as follows: `3:seqi<sequence>e1:v<v's length>:<v's bytes>`
-2. Verify that the `sig` matches the encoded message from step 1, if it is invalid, return a `400 Bad Request` response.
-3. Perform the DHT Put request as defined in [BEP0044](https://www.bittorrent.org/beps/bep_0044.html).
+1. Reconstruct the NIP-01 signing event `[0, "<public-key-hex>", seq, 20007, [], "<base64 v>"]` from the path public key, timestamp, and DNS packet.
+2. Verify that the `sig` matches the reconstructed event, if it is invalid, return a `400 Bad Request` response.
+3. Perform the DHT Put request using the [BEP44](https://www.bittorrent.org/beps/bep_0044.html) mutable-item message format.
 4. If the DHT request is successful, return a `204 No Content` response with `Pakrr-Dht-Stored-Nodes` set to the number of DHT nodes that acknowledged storing the packet, otherwise if any error occurred return a `500 Internal Server Error` response.
 
 #### Errors
@@ -84,7 +84,7 @@ timestamp. The client ignores `Memento-Datetime` values in the future.
 Body is described at [Payload](#Payload) encoding section.
 
 On receiving a GET request, the relay server should:
-1. Perform a DHT mutable GET query as defined in [BEP0044](https://www.bittorrent.org/beps/bep_0044.html)
+1. Perform a DHT mutable GET query using the [BEP44](https://www.bittorrent.org/beps/bep_0044.html) message format.
 2. Concat the `sig`, big-endian encoded `seq`, and `v`.
 3. If no records were found, respond with `404 Not Found`. 
 
@@ -100,7 +100,7 @@ Relay payload is a subset of the [Canonical encoding](./base.md#Encoding), omitt
 ```abnf
 RelayPayload = signature timestamp dns-packet
 
-signature   = 64 OCTET ; BIP340 Schnorr signature over encoded DNS packet
+signature   = 64 OCTET ; BIP340 Schnorr signature over the reconstructed signing event
 timestamp   =  8 OCTET ; big-endian UNIX timestamp in microseconds
 dns-packet  =  * OCTET ; compressed encoded DNS answer packet, less than 1000 bytes
 ```

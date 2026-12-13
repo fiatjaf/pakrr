@@ -106,13 +106,15 @@ needed to verify and use a set of DNS records:
 | Component | Size | Description |
 |-----------|------|-------------|
 | Public Key | 32 bytes | secp256k1 x-only public key identifying the owner |
-| Signature | 64 bytes | BIP340 Schnorr signature proving authenticity |
+| Signature | 64 bytes | Nostr event signature proving authenticity |
 | Timestamp | 8 bytes | Microsecond UNIX timestamp for versioning |
 | DNS Packet | Up to 1000 bytes | Compressed DNS resource records |
 
-The timestamp ensures that newer records supersede older ones. The signature
-covers both the timestamp and the DNS packet, preventing tampering. The 1000-byte
-limit on the DNS packet is a constraint of the Mainline DHT.
+The timestamp ensures that newer records supersede older ones. The signature is
+a BIP340 signature over a NIP-01 Nostr event (kind `20007`, no tags) whose
+`created_at` is the timestamp in seconds and whose `content` is the
+base64-encoded DNS packet. That covers both the timestamp and the packet, preventing tampering.
+The 1000-byte limit on the DNS packet is a constraint of the Mainline DHT.
 
 ### PublicKey Encoding
 

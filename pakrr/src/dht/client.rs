@@ -216,15 +216,15 @@ mod tests {
         let item = super::mutable_item_from_signed_packet(&signed_packet);
         let seq = signed_packet.timestamp().as_u64() as i64;
 
-        let signing_key = mainline::SigningKey::from_slice(&keypair.secret_key()).unwrap();
-        let expected = MutableItem::new(
-            &signing_key,
-            &signed_packet.packet().build_bytes_vec_compressed().unwrap(),
-            seq,
-            None,
+        assert_eq!(item.key(), signed_packet.public_key().as_bytes());
+        assert_eq!(item.seq(), seq);
+        assert_eq!(item.value(), signed_packet.encoded_packet().as_ref());
+        assert_eq!(item.signature(), &signed_packet.signature().to_bytes());
+        assert_eq!(item.salt(), None);
+        assert_eq!(
+            item.target(),
+            &MutableItem::target_from_key(signed_packet.public_key().as_bytes(), None)
         );
-
-        assert_eq!(item, expected);
     }
 
     #[test]
