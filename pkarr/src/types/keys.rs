@@ -1,5 +1,6 @@
 //! Utility structs for secp256k1 (BIP340 Schnorr) keys.
 
+use bech32::{primitives::decode::CheckedHrpstring, Bech32, Hrp};
 use k256::schnorr::{
     signature::{Signer, Verifier},
     Error as SchnorrError, Signature, SigningKey, VerifyingKey,
@@ -73,7 +74,7 @@ impl Keypair {
 
     /// Converts the public key of this `Keypair` to a z-base32 encoded string.
     pub fn to_z32(&self) -> String {
-        self.public_key().to_string()
+        self.public_key().to_z32()
     }
 
     /// Converts the public key of this `Keypair` to a URI string.
@@ -137,7 +138,8 @@ impl Keypair {
 /// x-only secp256k1 public key to verify a BIP340 Schnorr signature over dns
 /// [Packet](crate::SignedPacket)s.
 ///
-/// It can formatted to and parsed from a z-base32 string.
+/// It is formatted as a NIP-19 `npub` and can also be parsed from z-base32 for
+/// backward compatibility.
 #[derive(Clone, Eq, PartialEq)]
 pub struct PublicKey {
     pub(crate) bytes: [u8; 32],
@@ -151,9 +153,18 @@ impl Hash for PublicKey {
 }
 
 impl PublicKey {
-    /// Format the public key as z-base32 string.
+    /// Format the public key as a NIP-19 `npub` string.
+    pub fn to_npub(&self) -> String {
+        bech32::encode::<Bech32>(
+            Hrp::parse(NPUB_HRP).expect("npub is a valid human-readable part"),
+            &self.bytes,
+        )
+        .expect("32 bytes always encode as an npub")
+    }
+
+    /// Format the public key as a z-base32 string.
     pub fn to_z32(&self) -> String {
-        self.to_string()
+        base32::encode(base32::Alphabet::Z, &self.bytes)
     }
 
     /// Format the public key as `pk:` URI string.
@@ -226,75 +237,71 @@ impl From<VerifyingKey> for PublicKey {
     }
 }
 
+const NPUB_HRP: &str = "npub";
+
+/// Decode a NIP-19 `npub` string into x-only public key bytes.
+fn decode_npub(s: &str) -> Option<[u8; 32]> {
+    let lowered = s.to_ascii_lowercase();
+    let checked = CheckedHrpstring::new::<Bech32>(&lowered).ok()?;
+
+    if checked.hrp().as_str() != NPUB_HRP {
+        return None;
+    }
+
+    checked.byte_iter().collect::<Vec<u8>>().try_into().ok()
+}
+
+/// Decode either a NIP-19 `npub` or a z-base32 public key.
+fn decode_name(s: &str) -> Option<Vec<u8>> {
+    if let Some(bytes) = decode_npub(s) {
+        return Some(bytes.to_vec());
+    }
+
+    base32::decode(base32::Alphabet::Z, &s.to_ascii_lowercase())
+}
+
+/// Strip scheme, credentials, port, path, query, hash and subdomains from a
+/// URL-ish string, leaving the final label.
+fn strip_url(s: &str) -> &str {
+    let mut s = s;
+
+    s = s.split_once(':').map(|tuple| tuple.1).unwrap_or(s);
+    s = s.strip_prefix("//").unwrap_or(s);
+    s = s.split_once('@').map(|tuple| tuple.1).unwrap_or(s);
+    s = s.split_once(':').map(|tuple| tuple.0).unwrap_or(s);
+    s = s.split_once('/').map(|tuple| tuple.0).unwrap_or(s);
+    s = s.split_once('?').map(|tuple| tuple.0).unwrap_or(s);
+    s = s.split_once('#').map(|tuple| tuple.0).unwrap_or(s);
+    s = s.trim_end_matches('.');
+    s = s.rsplit_once('.').map(|tuple| tuple.1).unwrap_or(s);
+
+    s
+}
+
 impl FromStr for PublicKey {
     type Err = PublicKeyError;
 
     /// Convert the TLD in a `&str` to a [PublicKey].
     ///
+    /// `npub` strings are canonical, but z-base32 public keys are still
+    /// accepted for backward compatibility.
+    ///
     /// # Examples
     ///
-    /// - `q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
-    /// - `pk:q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
-    /// - `http://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
-    /// - `https://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
-    /// - `https://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy/foo/bar`
-    /// - `https://foo.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.`
-    /// - `https://foo.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.#hash`
-    /// - `https://foo@bar.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.?q=v`
-    /// - `https://foo@bar.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.:8888?q=v`
-    /// - `https://q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy.q5u6saty1998tctfqqtyj7km5jphgni8k4sg7b4byq868qaipjjy`
+    /// - `npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq`
+    /// - `pk:npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq`
+    /// - `http://npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq`
+    /// - `https://npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq`
+    /// - `https://npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq/foo/bar`
+    /// - `https://foo.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq.`
+    /// - `https://foo.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq.#hash`
+    /// - `https://foo@bar.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq.?q=v`
+    /// - `https://foo@bar.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq.:8888?q=v`
+    /// - `https://npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq`
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut s = s;
-
-        if s.len() > 52 {
-            // Remove scheme
-            s = s.split_once(':').map(|tuple| tuple.1).unwrap_or(s);
-
-            if s.len() > 52 {
-                // Remove `//
-                s = s.strip_prefix("//").unwrap_or(s);
-
-                if s.len() > 52 {
-                    // Remove username
-                    s = s.split_once('@').map(|tuple| tuple.1).unwrap_or(s);
-
-                    if s.len() > 52 {
-                        // Remove port
-                        s = s.split_once(':').map(|tuple| tuple.0).unwrap_or(s);
-
-                        if s.len() > 52 {
-                            // Remove trailing path
-                            s = s.split_once('/').map(|tuple| tuple.0).unwrap_or(s);
-
-                            if s.len() > 52 {
-                                // Remove query
-                                s = s.split_once('?').map(|tuple| tuple.0).unwrap_or(s);
-
-                                if s.len() > 52 {
-                                    // Remove hash
-                                    s = s.split_once('#').map(|tuple| tuple.0).unwrap_or(s);
-
-                                    if s.len() > 52 {
-                                        if s.ends_with('.') {
-                                            // Remove trailing dot
-                                            s = s.trim_matches('.');
-                                        }
-
-                                        s = s.rsplit_once('.').map(|tuple| tuple.1).unwrap_or(s);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        let bytes = if let Some(v) = base32::decode(base32::Alphabet::Z, s) {
-            Ok(v)
-        } else {
-            Err(PublicKeyError::InvalidPublicKeyEncoding)
-        }?;
+        let bytes = decode_name(s)
+            .or_else(|| decode_name(strip_url(s)))
+            .ok_or(PublicKeyError::InvalidPublicKeyEncoding)?;
 
         bytes.as_slice().try_into()
     }
@@ -326,7 +333,7 @@ impl TryFrom<&String> for PublicKey {
 
 impl Display for PublicKey {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", base32::encode(base32::Alphabet::Z, &self.bytes))
+        write!(f, "{}", self.to_npub())
     }
 }
 
@@ -397,10 +404,10 @@ pub enum PublicKeyError {
 mod tests {
     use super::*;
 
-    fn z32_key() -> (Keypair, String) {
+    fn npub_key() -> (Keypair, String) {
         let keypair = Keypair::random();
-        let z32 = keypair.public_key().to_string();
-        (keypair, z32)
+        let npub = keypair.public_key().to_string();
+        (keypair, npub)
     }
 
     #[test]
@@ -424,12 +431,48 @@ mod tests {
     }
 
     #[test]
-    fn zbase32() {
-        let (key1, z32) = z32_key();
+    fn npub_roundtrip() {
+        let (key1, npub) = npub_key();
 
-        let key2 = PublicKey::from_str(&z32).unwrap();
+        assert_eq!(npub.len(), 63);
+        assert!(npub.starts_with("npub1"));
+
+        let key2 = PublicKey::from_str(&npub).unwrap();
 
         assert_eq!(key1.public_key(), key2)
+    }
+
+    #[test]
+    fn nip19_vector() {
+        // NIP-19 example: npub for the public key shown in the spec.
+        let npub = "npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6";
+        let bytes = [
+            0x3b, 0xf0, 0xc6, 0x3f, 0xcb, 0x93, 0x46, 0x34, 0x07, 0xaf, 0x97, 0xa5, 0xe5, 0xee,
+            0x64, 0xfa, 0x88, 0x3d, 0x10, 0x7e, 0xf9, 0xe5, 0x58, 0x47, 0x2c, 0x4e, 0xb9, 0xaa,
+            0xae, 0xfa, 0x45, 0x9d,
+        ];
+
+        let key = PublicKey::from_str(npub).unwrap();
+
+        assert_eq!(key.to_bytes(), bytes);
+        assert_eq!(key.to_string(), npub);
+    }
+
+    #[test]
+    fn rejects_invalid_npub_checksum() {
+        let mut npub = Keypair::random().public_key().to_string();
+        let last = npub.pop().unwrap();
+        npub.push(if last == 'q' { 'p' } else { 'q' });
+
+        assert!(PublicKey::from_str(&npub).is_err());
+    }
+
+    #[test]
+    fn zbase32_still_parses() {
+        let keypair = Keypair::random();
+        let z32 = keypair.public_key().to_z32();
+
+        assert_eq!(PublicKey::from_str(&z32).unwrap(), keypair.public_key());
     }
 
     #[test]
@@ -459,24 +502,24 @@ mod tests {
 
     #[test]
     fn parse_same_key_from_many_url_shapes() {
-        let (_, z32) = z32_key();
-        let key = PublicKey::from_str(&z32).unwrap();
+        let (_, npub) = npub_key();
+        let key = PublicKey::from_str(&npub).unwrap();
 
         for input in [
-            z32.clone(),
-            format!("pk:{z32}"),
-            format!("http://{z32}"),
-            format!("https://{z32}"),
-            format!("https://{z32}/foo/bar"),
-            format!("https://foo.{z32}."),
-            format!("https://foo.{z32}.#hash"),
-            format!("https://foo@bar.{z32}.?q=v"),
-            format!("https://foo@bar.{z32}.:8888?q=v"),
-            format!("https://{z32}?foo=bar"),
-            format!("https://{z32}#foo"),
-            format!("https://{z32}:8888"),
-            format!("https://foo.{z32}"),
-            format!("https://foo.bar.{z32}"),
+            npub.clone(),
+            format!("pk:{npub}"),
+            format!("http://{npub}"),
+            format!("https://{npub}"),
+            format!("https://{npub}/foo/bar"),
+            format!("https://foo.{npub}."),
+            format!("https://foo.{npub}.#hash"),
+            format!("https://foo@bar.{npub}.?q=v"),
+            format!("https://foo@bar.{npub}.:8888?q=v"),
+            format!("https://{npub}?foo=bar"),
+            format!("https://{npub}#foo"),
+            format!("https://{npub}:8888"),
+            format!("https://foo.{npub}"),
+            format!("https://foo.bar.{npub}"),
         ] {
             assert_eq!(
                 PublicKey::from_str(&input).unwrap(),
@@ -488,19 +531,19 @@ mod tests {
 
     #[test]
     fn to_uri() {
-        let (_, z32) = z32_key();
-        let expected = format!("pk:{z32}");
+        let (_, npub) = npub_key();
+        let expected = format!("pk:{npub}");
 
-        let public_key: PublicKey = z32.as_str().try_into().unwrap();
+        let public_key: PublicKey = npub.as_str().try_into().unwrap();
 
         assert_eq!(public_key.to_uri_string(), expected);
     }
 
     #[test]
     fn serde() {
-        let (_, z32) = z32_key();
+        let (_, npub) = npub_key();
 
-        let public_key: PublicKey = z32.as_str().try_into().unwrap();
+        let public_key: PublicKey = npub.as_str().try_into().unwrap();
 
         let bytes = postcard::to_allocvec(&public_key).unwrap();
 

@@ -4,14 +4,14 @@ This document specifies the minimum required features for interoperability betwe
 
 ## TLD
 
-Pkarr uses [z-base32](https://philzimmermann.com/docs/human-oriented-base-32-encoding.txt) encoding to turn the 32 bytes of secp256k1 x-only public keys as Top-level domains compatible with DNS and URIs.
+Pkarr uses [NIP-19 `npub`](https://github.com/nostr-protocol/nips/blob/master/19.md) encoding to turn the 32 bytes of secp256k1 x-only public keys into Top-level domains compatible with DNS and URIs. An `npub` is exactly 63 characters, the maximum length of a DNS label.
 
 While a TLD should work with any URI scheme, sometimes printing the encoded public-key alone is lacking context, so it is advisable to add `pk:`;
 ```
-pk:o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
+pk:npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq
 ```
 
-Implementations should be able to parse both `pk:<zbase32 encoded key>`, standalone `<zbase-32 encoded key>`, and preferably any 52 character TLD in any valid URI.
+Implementations should be able to parse both `pk:<npub>` and standalone `<npub>`, and preferably any 63 character TLD in any valid URI. z-base32 public keys may still be accepted for backward compatibility.
 
 
 ## SignedPacket
@@ -37,7 +37,7 @@ foo 300 A 104.21.59.30
 ```
 should be converted to
 ```
-foo.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy 300 A 104.21.59.30
+foo.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq 300 A 104.21.59.30
 ```
 
 Because the TLD in Pkarr is so long, packets should be [compressed](https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.4) when encoded. But implementations should however be able to parse uncompressed packets.

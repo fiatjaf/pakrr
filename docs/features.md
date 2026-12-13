@@ -26,7 +26,7 @@ pkarr = { version = "7", default-features = false }
 
 Provides:
 - `Keypair` - Generate and manage secp256k1 keypairs
-- `PublicKey` - Handle public keys and derive z-base32 identifiers
+- `PublicKey` - Handle public keys and derive NIP-19 `npub` identifiers
 
 ## Core Features
 

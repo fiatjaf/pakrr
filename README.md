@@ -8,7 +8,7 @@ PKARR turns secp256k1 (BIP340 x-only) public keys into domain names that you
 truly own. Publish DNS records to a Mainline-style DHT without relying on a
 registrar or platform.
 
-Where we are going, this https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy resolves everywhere!
+Where we are going, a name like `npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq` resolves everywhere!
 
 ## Documentation
 

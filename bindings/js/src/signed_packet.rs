@@ -11,7 +11,7 @@ pub struct SignedPacket {
 
 #[wasm_bindgen]
 impl SignedPacket {
-    /// Get the public key as a z-base32 string
+    /// Get the public key as a NIP-19 npub string
     #[wasm_bindgen(getter, js_name = publicKey)]
     pub fn public_key(&self) -> String {
         self.inner.public_key().to_string()

@@ -1,7 +1,7 @@
 //! This example shows how to resolve [ResourceRecord]s through DHT, relays, or both.
 //!
 //! run this example from the project root:
-//!     $ cargo run --example resolve <zbase32 encoded key>
+//!     $ cargo run --example resolve <npub encoded key>
 
 use clap::{Parser, ValueEnum};
 use pkarr::{Client, PublicKey, ResolvePolicy};
@@ -10,7 +10,7 @@ use std::time::Instant;
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
 struct Cli {
-    /// Pkarr public key (z-base32 encoded) or a url where the TLD is a Pkarr key.
+    /// Pkarr public key (npub encoded) or a url where the TLD is a Pkarr key.
     public_key: String,
     /// Resolve from DHT only, Relays only, or default to both.
     #[arg(value_enum)]
@@ -39,7 +39,7 @@ async fn main() -> anyhow::Result<()> {
         .public_key
         .as_str()
         .try_into()
-        .expect("Invalid zbase32 encoded key");
+        .expect("Invalid npub encoded key");
 
     let mut builder = Client::builder();
 

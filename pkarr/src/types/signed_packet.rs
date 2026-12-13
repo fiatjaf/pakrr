@@ -254,7 +254,7 @@ impl SignedPacket {
     /// section of a DNS [Packet], and a [Timestamp].
     ///
     /// It will also normalize the names of the [ResourceRecord]s to be relative to the origin,
-    /// which would be the z-base32 encoded [PublicKey] of the [Keypair] used to sign the Packet.
+    /// which would be the NIP-19 `npub` encoded [PublicKey] of the [Keypair] used to sign the Packet.
     ///
     /// If any name is empty or just a `.`, it will be normalized to the public key of the keypair.
     pub fn new(
@@ -264,7 +264,7 @@ impl SignedPacket {
     ) -> Result<SignedPacket, SignedPacketBuildError> {
         let mut packet = Packet::new_reply(0);
 
-        let origin = keypair.public_key().to_z32();
+        let origin = keypair.public_key().to_npub();
 
         // Normalize names to the origin TLD
         let normalized_names: Vec<String> = answers
@@ -461,7 +461,7 @@ impl SignedPacket {
     ///
     /// Wildcards are also supported, so `*.foo.<key>` will match `bar.foo.<key>`.
     pub fn resource_records(&self, name: &str) -> impl Iterator<Item = &ResourceRecord<'_>> {
-        let origin = self.public_key().to_z32();
+        let origin = self.public_key().to_npub();
         let normalized_name = normalize_name(&origin, name.to_string());
         let is_wildcard = normalized_name.starts_with('*');
 
@@ -1178,13 +1178,14 @@ mod tests {
 
         assert_eq!(deserialized, signed_packet);
 
-        // Backwards compat
+        // Backwards compat: old serializations stored `last_seen` little-endian.
         {
-            let mut bytes = vec![];
+            let mut payload = vec![];
 
-            bytes.extend_from_slice(&[210, 1]);
-            bytes.extend_from_slice(&signed_packet.last_seen().as_u64().to_le_bytes());
-            bytes.extend_from_slice(signed_packet.as_bytes());
+            payload.extend_from_slice(&signed_packet.last_seen().as_u64().to_le_bytes());
+            payload.extend_from_slice(signed_packet.as_bytes());
+
+            let bytes = to_allocvec(&payload).unwrap();
 
             let deserialized: SignedPacket = from_bytes(&bytes).unwrap();
 

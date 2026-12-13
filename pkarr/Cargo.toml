@@ -18,6 +18,7 @@ categories = ["network-programming"]
 
 [dependencies]
 base32 = "0.5"
+bech32 = "0.11"
 document-features = "0.2"
 k256 = { version = "0.14", default-features = false, features = ["schnorr", "std"] }
 serde = "1"
@@ -116,7 +117,7 @@ signed_packet = [
 ]
 
 # Clients
-## Enable the [Client] with [masterline] DHT support.
+## Enable the [Client] with `masterline` DHT support.
 dht = ["dep:mainline", "__client"]
 ## Enables [Client] with [Relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
 relays = ["dep:url", "dep:reqwest", "dep:futures-buffered", "__client"]

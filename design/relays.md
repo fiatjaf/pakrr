@@ -11,7 +11,7 @@ Public relays need to setup cors headers.
 #### Request
 
 ```
-PUT /:z-base32-encoded-key HTTP/2
+PUT /:npub HTTP/2
 Access-Control-Allow-Origin: *
 Access-Control-Allow-Methods: GET, PUT, OPTIONS
 
@@ -50,7 +50,7 @@ On receiving a PUT request, the relay server should:
 #### Request
 
 ```
-GET /:z-base32-encoded-key HTTP/2
+GET /:npub HTTP/2
 If-Modified-Since: Fri, 18 Oct 2024 13:24:21 GMT
 ```
 

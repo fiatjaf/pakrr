@@ -61,7 +61,7 @@ async function runUnitTests() {
         const keypair = new Keypair();
         const publicKey = keypair.publicKey();
         if (!publicKey || typeof publicKey !== 'string') throw new Error("Invalid public key string");
-        if (publicKey.length !== 52) throw new Error("Public key string should be 52 characters");
+        if (publicKey.length !== 63 || !publicKey.startsWith("npub1")) throw new Error("Public key string should be an npub");
     });
     
     // Test 6: Keypair secret key bytes

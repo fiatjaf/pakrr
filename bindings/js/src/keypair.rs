@@ -38,7 +38,7 @@ impl Keypair {
         Ok(Keypair { keypair })
     }
 
-    /// Get the public key as a z-base32 encoded string
+    /// Get the public key as a NIP-19 npub string
     ///
     /// This is the format used for pkarr public key identifiers
     #[wasm_bindgen(js_name = "publicKey")]

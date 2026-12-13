@@ -88,7 +88,7 @@ impl Client {
     /// Resolve a public key to get the latest signed packet
     ///
     /// # Arguments
-    /// * `public_key_str` - The public key as a z-base32 string
+    /// * `public_key_str` - The public key as an npub string
     ///
     /// * `policy` - Controls whether cached packets may be returned
     ///

@@ -59,14 +59,14 @@ is cryptographic, not bureaucratic.
 A Pkarr public key looks like this:
 
 ```
-o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy
+npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq
 ```
 
-This 52-character string is a z-base32 encoded secp256k1 public key. It can
-function as a TLD in URIs, allowing URLs like:
+This 63-character string is a NIP-19 `npub` encoding of a secp256k1 public
+key. It can function as a TLD in URIs, allowing URLs like:
 
 ```
-https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy
+https://npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq
 ```
 
 ### Mainline DHT for Discovery
@@ -112,9 +112,10 @@ limit on the DNS packet is a constraint of the Mainline DHT.
 
 ### PublicKey Encoding
 
-Pkarr uses z-base32 encoding to represent public keys as human-typeable strings.
-The encoding produces 52-character strings using only lowercase letters and
-digits, making them suitable for use in domain names and URIs.
+Pkarr uses NIP-19 `npub` encoding to represent public keys as human-typeable
+strings. The encoding produces 63-character strings using only lowercase
+letters and digits, making them suitable for use in domain names and URIs.
+z-base32 encodings are still accepted when parsing.
 
 ### Ephemeral Storage and Republishing
 

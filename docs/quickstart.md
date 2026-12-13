@@ -18,7 +18,7 @@ use pkarr::Keypair;
 
 let keypair = Keypair::random();
 
-// Get the public key as a z-base32 string (this is your "domain name")
+// Get the public key as an npub (this is your "domain name")
 let public_key_string = keypair.public_key().to_string();
 println!("Public key: {}", public_key_string);
 ```
@@ -100,8 +100,8 @@ use pkarr::{Client, PublicKey, ResolvePolicy};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = Client::builder().build()?;
 
-    // Parse public key from z-base32 string
-    let public_key: PublicKey = "yqrx81zchh6aotjj85s96gdqbmsoprxr3ks6ks6y8eccpj8b7oiy"
+    // Parse public key from an npub
+    let public_key: PublicKey = "npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq"
         .try_into()
         .expect("Invalid public key");
 
@@ -202,7 +202,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 Expected output:
 
 ```
-Generated keypair with public key: <52-character z-base32 string>
+Generated keypair with public key: <63-character npub>
 Publishing...
 Published successfully; stored on at least <count> DHT nodes
 Resolving...
