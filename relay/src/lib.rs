@@ -301,10 +301,10 @@ impl Relay {
 
 fn dht_config(config: &RelayConfig) -> DhtConfig {
     let mut dht_config = DhtConfig::default();
-    dht_config.port = config.mainline.port;
-    dht_config.public_ip = config.mainline.public_ip;
-    dht_config.request_timeout = Duration::from_secs(config.mainline.request_timeout_seconds);
-    if let Some(bootstrap) = &config.mainline.bootstrap {
+    dht_config.port = config.masterline.port;
+    dht_config.public_ip = config.masterline.public_ip;
+    dht_config.request_timeout = Duration::from_secs(config.masterline.request_timeout_seconds);
+    if let Some(bootstrap) = &config.masterline.bootstrap {
         let bootstrap: Vec<&str> = bootstrap.iter().map(String::as_str).collect();
         dht_config.bootstrap = Some(to_socket_address_v4(&bootstrap));
     }
@@ -462,7 +462,7 @@ mod tests {
             Duration::from_secs(2)
         );
 
-        for input in ["", "[mainline]\nport = 6881"] {
+        for input in ["", "[masterline]\nport = 6881"] {
             let config: crate::config::RelayConfig = toml::from_str(input).unwrap();
             assert_eq!(dht_config(&config).request_timeout, Duration::from_secs(2));
         }
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn relay_dht_timeout_uses_configured_seconds() {
         let config: crate::config::RelayConfig =
-            toml::from_str("[mainline]\nrequest_timeout_seconds = 7").unwrap();
+            toml::from_str("[masterline]\nrequest_timeout_seconds = 7").unwrap();
 
         assert_eq!(dht_config(&config).request_timeout, Duration::from_secs(7));
     }
@@ -480,7 +480,7 @@ mod tests {
     fn relay_config_maps_public_ip_to_dht() {
         let config: crate::config::RelayConfig = toml::from_str(
             r#"
-[mainline]
+[masterline]
 public_ip = "203.0.113.10"
 "#,
         )
@@ -496,7 +496,7 @@ public_ip = "203.0.113.10"
     fn relay_config_maps_bootstrap_to_dht() {
         let config: crate::config::RelayConfig = toml::from_str(
             r#"
-[mainline]
+[masterline]
 bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 "#,
         )

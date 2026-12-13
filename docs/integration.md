@@ -39,12 +39,12 @@ let client = Client::builder()
 
 // Custom DHT bootstrap nodes
 let client = Client::builder()
-    .bootstrap(&["router.bittorrent.com:6881"])
+    .bootstrap(&["njump.me:6881"])
     .build()?;
 
 // Extend defaults with additional nodes
 let client = Client::builder()
-    .extra_bootstrap(&["my-bootstrap.example.com:6881"])
+    .extra_bootstrap(&["cantillon.fiatjaf.com:6881"])
     .extra_relays(&["https://my-relay.example.com"])?
     .build()?;
 ```

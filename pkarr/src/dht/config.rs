@@ -5,6 +5,9 @@ use std::{
     time::Duration,
 };
 
+/// Default bootstrap nodes for the secp256k1 DHT network.
+const DEFAULT_BOOTSTRAP_NODES: [&str; 2] = ["njump.me:6881", "cantillon.fiatjaf.com:6881"];
+
 /// Filters incoming DHT requests.
 pub trait RequestFilter: Debug + Send + Sync {
     /// Return whether a request from `from` should be handled.
@@ -27,7 +30,8 @@ pub struct DhtConfig {
     pub public_ip: Option<Ipv4Addr>,
     /// DHT nodes used to bootstrap discovery.
     ///
-    /// When `None`, the DHT implementation's default bootstrap nodes are used.
+    /// When `None`, the default secp256k1 bootstrap nodes (`njump.me:6881`
+    /// and `cantillon.fiatjaf.com:6881`) are used.
     pub bootstrap: Option<Vec<SocketAddrV4>>,
     /// Local IPv4 address to bind the DHT socket to.
     ///
@@ -61,7 +65,10 @@ impl DhtConfig {
     pub(super) fn into_mainline(self) -> mainline::Config {
         let bootstrap = match self.bootstrap {
             Some(nodes) => nodes.into_iter().map(|node| node.to_string()).collect(),
-            None => mainline::Config::default().bootstrap,
+            None => DEFAULT_BOOTSTRAP_NODES
+                .iter()
+                .map(|node| (*node).to_string())
+                .collect(),
         };
 
         let mut config = mainline::Config {
@@ -101,6 +108,16 @@ impl mainline::RequestFilter for MainlineRequestFilter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn defaults_to_secp256k1_bootstrap_nodes() {
+        let mainline = DhtConfig::default().into_mainline();
+
+        assert_eq!(
+            mainline.bootstrap,
+            vec!["njump.me:6881", "cantillon.fiatjaf.com:6881"]
+        );
+    }
 
     #[test]
     fn converts_client_configuration_to_mainline() {

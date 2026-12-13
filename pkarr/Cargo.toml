@@ -116,7 +116,7 @@ signed_packet = [
 ]
 
 # Clients
-## Enable the [Client] with [mainline] support.
+## Enable the [Client] with [masterline] DHT support.
 dht = ["dep:mainline", "__client"]
 ## Enables [Client] with [Relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
 relays = ["dep:url", "dep:reqwest", "dep:futures-buffered", "__client"]

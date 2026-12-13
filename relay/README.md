@@ -1,7 +1,7 @@
 # Pkarr Relay
 
 The `pkarr-relay` binary is an HTTP gateway and cache for publishing and
-resolving Pkarr packets through the Mainline DHT. See
+resolving Pkarr packets through the masterline DHT. See
 [how Pkarr relays work](../design/relays.md).
 
 ## Installation
@@ -24,8 +24,8 @@ Run with defaults:
 pkarr-relay
 ```
 
-By default, the HTTP server binds to `0.0.0.0:6881`, which exposes it on all
-IPv4 interfaces. It is available locally at `http://localhost:6881`, but it may
+By default, the HTTP server binds to `0.0.0.0:8080`, which exposes it on all
+IPv4 interfaces. It is available locally at `http://localhost:8080`, but it may
 also be reachable from the LAN or Internet. Apply appropriate firewall or
 reverse-proxy access controls on network-reachable hosts. The configuration
 file can change the port.

@@ -40,7 +40,7 @@ COPY --from=builder /usr/src/app/target/release/pkarr-relay /usr/local/bin/pkarr
 WORKDIR /usr/local/bin
 
 # Expose the port the pkarr relay listens on (should match that of config.toml)
-EXPOSE 6881
+EXPOSE 8080/tcp 6881/udp
 
 # Set the default command to run the relay binary
 CMD ["pkarr-relay", "--config=/config.toml"]

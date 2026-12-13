@@ -33,7 +33,7 @@ pub struct RateLimiterConfig {
 
     /// Incoming DHT request quota applied per DHT peer IP.
     ///
-    /// The Mainline DHT node enforces this quota before handling a request.
+    /// The masterline DHT node enforces this quota before handling a request.
     /// Requests rejected by [`DhtConfig::request_filter`] consume no quota.
     pub dht_quota: RequestCountQuota,
     /// Optional incoming DHT request burst size.

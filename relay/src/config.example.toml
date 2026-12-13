@@ -1,7 +1,8 @@
 # HTTP server configurations.
 [http]
-# The port number to run the HTTP server on. 
-port = 6881
+# The port number to run the HTTP server on.
+# Defaults to 8080; 6881 is avoided because it is the default DHT UDP port.
+port = 8080
 # Use the TCP peer address for client IP-based limits (the default).
 client_identity = { mode = "direct" }
 
@@ -18,13 +19,13 @@ client_identity = { mode = "direct" }
 # See docs/relay-deployment.md for setup and migration from behind_proxy.
 
 # Internal DHT node configurations
-[mainline]
+[masterline]
 # Maximum duration of an individual DHT request, in seconds. Defaults to 2.
 # This does not limit the total duration of a DHT operation.
 # The current implementation uses an adaptive timeout and ignores this value.
 request_timeout_seconds = 2
-# Bootstrap nodes for the DHT. Set this to the seed nodes of a private network.
-# When omitted, the DHT implementation's default bootstrap nodes are used.
+# Bootstrap nodes for the DHT. When omitted, defaults to
+# ["njump.me:6881", "cantillon.fiatjaf.com:6881"].
 # bootstrap = ["203.0.113.10:6881"]
 # Port to run the internal DHT node on.
 port = 6881
@@ -59,7 +60,7 @@ quota = "2r/s"
 # Optional HTTP request burst size. Defaults to the quota rate when omitted.
 burst = 10
 # Incoming DHT request quota per DHT peer IP address.
-# This is enforced by the internal Mainline DHT node before handling requests
+# This is enforced by the internal masterline DHT node before handling requests
 # from other DHT peers.
 dht_quota = "2r/s"
 # Optional incoming DHT request burst size.

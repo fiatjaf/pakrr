@@ -13,7 +13,9 @@ use tokio::sync::Semaphore;
 use crate::rate_limiting::RateLimiterConfig;
 
 pub const DEFAULT_CACHE_SIZE: usize = 1_000_000;
-pub const DEFAULT_HTTP_PORT: u16 = 6881;
+/// Default HTTP port. This deliberately avoids `6881`, the default UDP port of
+/// masterline nodes.
+pub const DEFAULT_HTTP_PORT: u16 = 8080;
 pub const DEFAULT_HTTP_MAX_CONNECTIONS: usize = 1_024;
 pub const DEFAULT_HTTP_MAX_CONNECTION_AGE_SECONDS: u64 = 5 * 60;
 pub const CACHE_DIR: &str = "pkarr-cache";
@@ -23,7 +25,7 @@ pub struct RelayConfig {
     #[serde(default)]
     pub http: HttpConfig,
     #[serde(default)]
-    pub mainline: MainlineConfig,
+    pub masterline: MasterlineConfig,
     pub rate_limiter: Option<RateLimiterConfig>,
     #[serde(default)]
     pub cache: CacheConfig,
@@ -33,7 +35,7 @@ impl Default for RelayConfig {
     fn default() -> Self {
         Self {
             http: HttpConfig::default(),
-            mainline: MainlineConfig::default(),
+            masterline: MasterlineConfig::default(),
             rate_limiter: Some(RateLimiterConfig::default()),
             cache: CacheConfig::default(),
         }
@@ -91,34 +93,35 @@ impl Default for ClientIdentityConfig {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct MainlineConfig {
+pub struct MasterlineConfig {
     pub port: Option<u16>,
     pub public_ip: Option<Ipv4Addr>,
-    /// Bootstrap nodes for the DHT, for example the seeds of a private network.
+    /// Bootstrap nodes for the DHT.
     ///
-    /// When `None`, the DHT implementation's default bootstrap nodes are used.
+    /// When `None`, the default secp256k1 nodes (`njump.me:6881` and
+    /// `cantillon.fiatjaf.com:6881`) are used.
     #[serde(default)]
     pub bootstrap: Option<Vec<String>>,
     /// Maximum duration of an individual DHT request, in seconds.
     ///
     /// The current DHT implementation uses an adaptive timeout and ignores
     /// this value.
-    #[serde(default = "default_mainline_request_timeout_seconds")]
+    #[serde(default = "default_masterline_request_timeout_seconds")]
     pub request_timeout_seconds: u64,
 }
 
-impl Default for MainlineConfig {
+impl Default for MasterlineConfig {
     fn default() -> Self {
         Self {
             port: None,
             public_ip: None,
             bootstrap: None,
-            request_timeout_seconds: default_mainline_request_timeout_seconds(),
+            request_timeout_seconds: default_masterline_request_timeout_seconds(),
         }
     }
 }
 
-fn default_mainline_request_timeout_seconds() -> u64 {
+fn default_masterline_request_timeout_seconds() -> u64 {
     2
 }
 
@@ -281,6 +284,11 @@ trusted_proxies = ["127.0.0.1/32", "::1/128"]"#,
     #[test]
     fn default_config_enables_rate_limiter() {
         assert!(RelayConfig::default().rate_limiter.is_some());
+    }
+
+    #[test]
+    fn http_port_defaults_to_a_non_dht_port() {
+        assert_eq!(RelayConfig::default().http.port, 8080);
     }
 
     #[test]
