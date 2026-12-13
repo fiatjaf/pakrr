@@ -7,11 +7,11 @@ repository. All packages follow [Semantic Versioning][semver].
 
 ## Packages
 
-| Package              | Location                     | Registry   |
-| -------------------- | ---------------------------- | ---------- |
-| `pakrr`              | `pakrr/Cargo.toml`          | crates.io  |
-| `pakrr-gateway`        | `gateway/Cargo.toml`          | crates.io  |
-| `@synonymdev/pakrr`  | `bindings/js/pkg/package.json` | npm     |
+| Package         | Location                       | Registry  |
+| --------------- | ------------------------------ | --------- |
+| `pakrr`         | `pakrr/Cargo.toml`             | crates.io |
+| `pakrr-gateway` | `gateway/Cargo.toml`           | crates.io |
+| `pakrr` (npm)   | `bindings/js/pkg/package.json` | npm       |
 
 `pakrr` is the primary crate. A single GitHub release publishes all three
 packages. The npm package uses the same version as `pakrr`, while
@@ -82,7 +82,8 @@ Get the PR reviewed and merge it into `main`.
 
 Create the release on the GitHub website -- this also creates the git tag in
 one step. The tag matches the `pakrr` and npm versions. For example, `v8.0.2`
-can publish `pakrr` 8.0.2, `pakrr-gateway` 3.0.0, and `@synonymdev/pakrr` 8.0.2.
+can publish `pakrr` 8.0.2 to crates.io, `pakrr-gateway` 3.0.0, and the npm
+package `pakrr` 8.0.2.
 
 1. Go to **Releases > Draft a new release**.
 2. Click **Choose a tag**, type `v8.0.2`, and select
@@ -107,8 +108,13 @@ prereleases use `next`. The gateway Docker image uses the GitHub release tag; th
 release notes identify the gateway crate version.
 
 Before the first automated release, configure trusted publishing for the `pakrr`
-and `pakrr-gateway` crates on crates.io and for `@synonymdev/pakrr` on npm. Each
+and `pakrr-gateway` crates on crates.io and for the `pakrr` package on npm. Each
 publisher must trust `.github/workflows/release.yml` in this repository.
+
+npm trusted publishing requires the package to already exist, so claim the
+`pakrr` name with one manual `npm publish` from `bindings/js/pkg` (or a granular
+automation token) before switching the workflow over to OIDC publishing. The
+name is currently unclaimed on the public registry.
 
 The macOS builds use the private GHCR images listed in `Cross.toml`, shared
 with `pubky-homeserver`. Grant `fiatjaf/pakrr` Actions access to both packages

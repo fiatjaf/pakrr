@@ -108,7 +108,7 @@ jobs:
             printf '## Package versions\n\n'
             printf -- '- pakrr: %s\n' "${GITHUB_REF_NAME#v}"
             printf -- '- pakrr-gateway: %s\n' "$GATEWAY_VERSION"
-            printf -- '- @synonymdev/pakrr: %s\n\n' "$NPM_VERSION"
+            printf -- '- pakrr (npm): %s\n\n' "$NPM_VERSION"
             printf '%s\n' "$CHANGELOG"
           } > release-notes.md
       - uses: actions/download-artifact@v8

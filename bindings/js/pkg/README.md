@@ -11,13 +11,13 @@ Public-Key Addressable Resource Records for publishing and resolving DNS packets
 This package is generated via `wasm-pack` and includes TypeScript definitions.
 
 ```bash
-npm install @synonymdev/pakrr
+npm install pakrr
 ```
 
 ### 🚀 Quick Start
 
 ```javascript
-const { Client, Keypair, ResolvePolicy, SignedPacket } = require('@synonymdev/pakrr');
+const { Client, Keypair, ResolvePolicy, SignedPacket } = require('pakrr');
 
 // Create a new keypair and client
 const keypair = new Keypair();
@@ -45,7 +45,7 @@ console.log('Records:', resolved?.records ?? 'No packet found');
 
 #### Core Classes
 
-- **`Client`** - Publish and resolve packets via Pubky gateways
+- **`Client`** - Publish and resolve packets via Pakrr gateways
 - **`ResolvePolicy`** - Select cache-only, cache-first, or network-only resolution
 - **`Keypair`** - Generate and manage secp256k1 keypairs
 - **`SignedPacket`** - Build and sign DNS packets
@@ -54,7 +54,7 @@ console.log('Records:', resolved?.records ?? 'No packet found');
 #### Client Methods
 
 ```javascript
-const { Client, ResolvePolicy } = require('@synonymdev/pakrr');
+const { Client, ResolvePolicy } = require('pakrr');
 
 const client = new Client(); // Default gateways and 30s timeout
 const customClient = new Client(gateways, timeoutMs);   // Custom configuration
@@ -70,7 +70,7 @@ const gateways = Client.defaultGateways();          // Get default gateway list
 #### Keypair Operations
 
 ```javascript
-const { Keypair } = require('@synonymdev/pakrr');
+const { Keypair } = require('pakrr');
 
 const keypair = new Keypair();                    // Generate new keypair
 const restored = Keypair.fromSecretKey(bytes);    // Restore from an existing secret
@@ -83,7 +83,7 @@ const secretBytes = keypair.secretKeyBytes();     // Raw secret key bytes
 #### Packet Building
 
 ```javascript
-const { SignedPacket } = require('@synonymdev/pakrr');
+const { SignedPacket } = require('pakrr');
 
 const builder = SignedPacket.builder();
 
@@ -147,7 +147,7 @@ cargo build -p pakrr-gateway --features testnet
 After configuring your custom gateway, you can initialize a client with custom gateway URLs:
 
 ```javascript
-const { Client } = require('@synonymdev/pakrr');
+const { Client } = require('pakrr');
 
 const customGateways = ['http://localhost:15411'];
 const client = new Client(customGateways, 10000); // 10s timeout

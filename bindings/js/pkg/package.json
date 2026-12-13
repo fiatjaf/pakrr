@@ -1,11 +1,14 @@
 {
-  "name": "@synonymdev/pakrr",
+  "name": "pakrr",
   "description": "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over Mainline DHT",
   "version": "9.0.0",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fiatjaf/pakrr.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fiatjaf/pakrr/issues"
   },
   "files": [
     "LICENSE",
@@ -20,6 +23,12 @@
   "types": "pakrr_js.d.ts",
   "sideEffects": false,
   "homepage": "https://pkdns.net",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "prebuild": "node ../src/bin/sync-version.mjs",
     "build": "cargo run --bin bundle_pakrr_npm",
@@ -31,10 +40,15 @@
     "test:edge-cases": "node test/edge-cases.js"
   },
   "keywords": [
+    "pakrr",
     "dht",
     "dns",
+    "gateway",
     "identity",
     "pkdns",
-    "pakrr"
+    "wasm",
+    "webassembly",
+    "browser",
+    "secp256k1"
   ]
 }
