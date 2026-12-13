@@ -39,7 +39,7 @@ futures-buffered = { version = "0.2", optional = true }
 dyn-clone = { version = "1", optional = true }
 lru = { version = "0.19", default-features = false, optional = true }
 
-#feat: relay dependencies
+#feat: gateway dependencies
 sha1_smol = { version = "1", optional = true }
 url = { version = "2", optional = true }
 
@@ -57,7 +57,7 @@ tracing = { version = "0.1", optional = true }
 # feat: dht dependencies
 mainline = { workspace = true, optional = true }
 
-# feat: relay dependencies
+# feat: gateway dependencies
 reqwest = { workspace = true, optional = true }
 tokio = { version = "1", default-features = false, features = [
   "macros",
@@ -82,7 +82,7 @@ getrandom = { version = "0.4", default-features = false, features = [
 #feat: client dependencies
 log = { version = "0.4", optional = true }
 
-# feat: relay dependencies
+# feat: gateway dependencies
 reqwest = { workspace = true, optional = true }
 
 [dev-dependencies]
@@ -92,7 +92,7 @@ reqwest = { workspace = true }
 rstest = "0.29"
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-pakrr-relay = { path = "../relay" }
+pakrr-gateway = { path = "../gateway" }
 clap = { version = "4", features = ["derive"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tempfile = "3"
@@ -121,8 +121,8 @@ signed_packet = [
 # Clients
 ## Enable the [Client] with `masterline` DHT support.
 dht = ["dep:mainline", "__client"]
-## Enables [Client] with [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
-relays = ["dep:url", "dep:reqwest", "dep:futures-buffered", "__client"]
+## Enables [Client] with [Gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
+gateways = ["dep:url", "dep:reqwest", "dep:futures-buffered", "__client"]
 
 # Extra
 ## Use the `LmdbCache` implementation.
@@ -142,7 +142,7 @@ reqwest-builder = ["reqwest-resolve", "reqwest/rustls"]
 
 # Combinations
 ## Use all features
-full-client = ["dht", "relays"]
+full-client = ["dht", "gateways"]
 ## Extra features that might benefit most but not all developers building apps using Pakrr.
 ##
 ## Only available if the `client` module is enabled.
@@ -154,9 +154,9 @@ default = ["full-client"]
 
 ## Enable client dependencies.
 ##
-## Does not enable anything on its own you need to enable either `dht` and/or `relays` to enable the [Client].
+## Does not enable anything on its own you need to enable either `dht` and/or `gateways` to enable the [Client].
 ##
-## Except in WASM where you have to enable `relays`, while `dht` does not do anything.
+## Except in WASM where you have to enable `gateways`, while `dht` does not do anything.
 __client = [
   "signed_packet",
   "dep:dyn-clone",

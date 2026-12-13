@@ -1,5 +1,5 @@
 [package]
-name = "pakrr-relay"
+name = "pakrr-gateway"
 version = "3.0.0"
 rust-version = "1.85"
 authors = [
@@ -8,12 +8,12 @@ authors = [
     "SHAcollision <shacollision@synonym.to>",
 ]
 edition = "2021"
-description = "Pakrr relay (https://github.com/fiatjaf/pakrr/blob/main/design/relays.md)"
-default-run = "pakrr-relay"
+description = "Pakrr gateway (https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md)"
+default-run = "pakrr-gateway"
 license = "MIT"
 homepage = "https://pkdns.net"
 repository = "https://github.com/fiatjaf/pakrr"
-keywords = ["pakrr", "relay", "mainline", "dht"]
+keywords = ["pakrr", "gateway", "mainline", "dht"]
 categories = ["network-programming"]
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

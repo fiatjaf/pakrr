@@ -1,4 +1,4 @@
-//! Single-relay HTTP client.
+//! Single-gateway HTTP client.
 
 use bytes::Bytes;
 use reqwest::{header, Client, Response, StatusCode};
@@ -31,28 +31,28 @@ macro_rules! warn {
     };
 }
 
-/// Single-relay HTTP client.
+/// Single-gateway HTTP client.
 #[derive(Clone, Debug)]
-pub struct RelayClient {
+pub struct GatewayClient {
     base_url: Url,
     client: Client,
     timeout: Duration,
 }
 
-impl RelayClient {
-    /// Build a client for one relay endpoint using a [`reqwest::Client`].
+impl GatewayClient {
+    /// Build a client for one gateway endpoint using a [`reqwest::Client`].
     ///
-    /// The timeout is applied to each relay request individually. This
+    /// The timeout is applied to each gateway request individually. This
     /// keeps timeout behavior available on WASM targets, where reqwest does not
     /// expose client-wide timeout configuration.
     ///
     /// # Errors
     ///
-    /// Returns an error if `base_url` is not a valid relay base URL.
-    pub fn new(base_url: Url, client: Client, timeout: Duration) -> Result<Self, RelayError> {
+    /// Returns an error if `base_url` is not a valid gateway base URL.
+    pub fn new(base_url: Url, client: Client, timeout: Duration) -> Result<Self, GatewayError> {
         if base_url.cannot_be_a_base() {
-            return Err(RelayError::Build(format!(
-                "Invalid base url of a relay: `{base_url}`"
+            return Err(GatewayError::Build(format!(
+                "Invalid base url of a gateway: `{base_url}`"
             )));
         }
 
@@ -63,78 +63,78 @@ impl RelayClient {
         })
     }
 
-    /// Return this client's relay base URL.
+    /// Return this client's gateway base URL.
     pub fn base_url(&self) -> &Url {
         &self.base_url
     }
 
-    /// Publish a [`SignedPacket`] to this relay.
+    /// Publish a [`SignedPacket`] to this gateway.
     ///
     /// # Returns
     ///
     /// Returns a [`StoredNodeCount`] with the number of DHT nodes that
-    /// acknowledged storing the packet. Older relays that do not return this
+    /// acknowledged storing the packet. Older gateways that do not return this
     /// count are treated as if one DHT node acknowledged storing the packet.
     ///
     /// # Errors
     ///
-    /// Returns an error when the relay request fails, the relay returns a
-    /// non-success status, the request times out, or the relay returns a
+    /// Returns an error when the gateway request fails, the gateway returns a
+    /// non-success status, the request times out, or the gateway returns a
     /// malformed stored-node count header.
     ///
     /// Errors from non-success responses are based on the HTTP status. Error
     /// response bodies are neither read nor logged. Diagnostic logs include
-    /// the relay origin, operation, and status.
-    pub async fn publish(&self, packet: &SignedPacket) -> Result<StoredNodeCount, RelayError> {
+    /// the gateway origin, operation, and status.
+    pub async fn publish(&self, packet: &SignedPacket) -> Result<StoredNodeCount, GatewayError> {
         let url = self.build_url(&packet.public_key(), None);
-        let relay_origin = relay_origin(&url);
+        let gateway_origin = gateway_origin(&url);
 
         let response = self
             .client
             .put(url.clone())
             .timeout(self.timeout)
-            .body(packet.to_relay_payload())
+            .body(packet.to_gateway_payload())
             .send()
             .await
-            .map_err(RelayError::from_reqwest)?;
+            .map_err(GatewayError::from_reqwest)?;
         let status = response.status();
 
         if status.is_success() {
             let stored_on = extract_dht_stored_nodes(&response)?;
-            debug!("Successfully published to {relay_origin}, stored on {stored_on} nodes");
+            debug!("Successfully published to {gateway_origin}, stored on {stored_on} nodes");
             return Ok(stored_on);
         }
 
         // Error bodies are untrusted and unnecessary for status-based errors.
         // Do not read them, even for diagnostics: they may be arbitrarily large.
-        warn!("Got error response for PUT {relay_origin} {status}");
+        warn!("Got error response for PUT {gateway_origin} {status}");
 
-        Err(RelayError::from_status(status))
+        Err(GatewayError::from_status(status))
     }
 
-    /// Resolve a [`SignedPacket`] from this relay.
+    /// Resolve a [`SignedPacket`] from this gateway.
     ///
     /// [`ResolvePolicy::NetworkOnly`] bypasses HTTP caches on the initial
-    /// request so the relay queries current DHT network state.
+    /// request so the gateway queries current DHT network state.
     ///
     /// # Errors
     ///
-    /// Returns an error when the relay request fails, the response body is too
-    /// large, the relay has no matching packet, the returned relay payload does
-    /// not verify, or the relay reports a newer DHT mutable item that is not a
+    /// Returns an error when the gateway request fails, the response body is too
+    /// large, the gateway has no matching packet, the returned gateway payload does
+    /// not verify, or the gateway reports a newer DHT mutable item that is not a
     /// valid signed packet.
     ///
     /// Errors from HTTP error responses are based on the status and protocol
     /// headers. Error response bodies are neither read nor logged. Diagnostic
-    /// logs include the relay origin, operation, and status.
+    /// logs include the gateway origin, operation, and status.
     pub async fn resolve(
         &self,
         key: &PublicKey,
         policy: ResolvePolicy,
         newer_than: Option<Timestamp>,
-    ) -> Result<SignedPacket, RelayError> {
+    ) -> Result<SignedPacket, GatewayError> {
         let url = self.build_url(key, Some(policy));
-        let relay_origin = relay_origin(&url);
+        let gateway_origin = gateway_origin(&url);
         let bypass_cache = policy == ResolvePolicy::NetworkOnly;
 
         let mut response = self
@@ -153,38 +153,38 @@ impl RelayClient {
         if status == StatusCode::NOT_FOUND {
             if let Some(seq) = extract_invalid_signed_packet_seq(&response)? {
                 if invalid_seq_is_not_newer_than_request(seq, newer_than.as_ref()) {
-                    return Err(RelayError::NotFound);
+                    return Err(GatewayError::NotFound);
                 }
 
-                return Err(RelayError::InvalidSignedPacketSeq { seq });
+                return Err(GatewayError::InvalidSignedPacketSeq { seq });
             }
 
-            return Err(RelayError::NotFound);
+            return Err(GatewayError::NotFound);
         }
 
         if status == StatusCode::NOT_MODIFIED {
-            return Err(RelayError::NotFound);
+            return Err(GatewayError::NotFound);
         }
 
         if status.is_client_error() || status.is_server_error() {
             // As with PUT, report the status without reading the error body.
-            warn!("Got error response for GET {relay_origin} with {policy}: {status}");
+            warn!("Got error response for GET {gateway_origin} with {policy}: {status}");
 
-            return Err(RelayError::from_status(status));
+            return Err(GatewayError::from_status(status));
         }
 
         let last_seen = extract_memento_datetime(&response);
         let payload = read_body_with_limit(response, SignedPacket::MAX_BYTES as usize).await?;
 
-        let mut signed_packet = SignedPacket::from_relay_payload(key, &payload)
-            .map_err(RelayError::InvalidSignedPacket)?;
+        let mut signed_packet = SignedPacket::from_gateway_payload(key, &payload)
+            .map_err(GatewayError::InvalidSignedPacket)?;
 
         if let Some(last_seen) = last_seen {
             signed_packet.set_last_seen(&last_seen);
         }
 
         if newer_than.is_some_and(|newer_than| signed_packet.timestamp() <= newer_than) {
-            return Err(RelayError::NotFound);
+            return Err(GatewayError::NotFound);
         }
 
         Ok(signed_packet)
@@ -196,8 +196,8 @@ impl RelayClient {
         policy: ResolvePolicy,
         bypass_cache: bool,
         newer_than: Option<Timestamp>,
-    ) -> Result<Response, RelayError> {
-        let relay_origin = relay_origin(url);
+    ) -> Result<Response, GatewayError> {
+        let gateway_origin = gateway_origin(url);
         let mut request = self.client.get(url.clone()).timeout(self.timeout);
 
         if bypass_cache {
@@ -214,13 +214,13 @@ impl RelayClient {
         }
 
         let response = request.send().await.map_err(|error| {
-            let error = RelayError::from_reqwest(error);
-            warn!("Relay resolve request to {relay_origin} with {policy} failed: {error}");
+            let error = GatewayError::from_reqwest(error);
+            warn!("Gateway resolve request to {gateway_origin} with {policy} failed: {error}");
             error
         })?;
 
         debug!(
-            "Got relay response for GET {relay_origin} with {policy}: {}",
+            "Got gateway response for GET {gateway_origin} with {policy}: {}",
             response.status()
         );
 
@@ -233,7 +233,7 @@ impl RelayClient {
         {
             let mut segments = url
                 .path_segments_mut()
-                .expect("relay URL cannot be a base URL");
+                .expect("gateway URL cannot be a base URL");
 
             segments.push(&public_key.to_string());
         }
@@ -246,79 +246,79 @@ impl RelayClient {
     }
 }
 
-fn relay_origin(url: &Url) -> String {
+fn gateway_origin(url: &Url) -> String {
     url.origin().ascii_serialization()
 }
 
-/// Relay-client error.
+/// Gateway-client error.
 #[derive(thiserror::Error, Debug)]
-pub enum RelayError {
-    /// Failed to build the relay client.
-    #[error("failed to build relay client: {0}")]
+pub enum GatewayError {
+    /// Failed to build the gateway client.
+    #[error("failed to build gateway client: {0}")]
     Build(String),
 
-    /// Relay request timed out.
-    #[error("relay request timed out")]
+    /// Gateway request timed out.
+    #[error("gateway request timed out")]
     Timeout,
 
-    /// Relay request failed.
-    #[error("relay request failed: {0}")]
+    /// Gateway request failed.
+    #[error("gateway request failed: {0}")]
     Request(reqwest::Error),
 
-    /// Relay response body exceeded the maximum accepted size.
-    #[error("relay response body is larger than {limit} bytes")]
+    /// Gateway response body exceeded the maximum accepted size.
+    #[error("gateway response body is larger than {limit} bytes")]
     BodyTooLarge {
         /// Maximum accepted size.
         limit: usize,
     },
 
-    /// Relay returned an invalid signed packet payload.
-    #[error("relay returned an invalid signed packet: {0}")]
+    /// Gateway returned an invalid signed packet payload.
+    #[error("gateway returned an invalid signed packet: {0}")]
     InvalidSignedPacket(crate::errors::SignedPacketVerifyError),
 
-    /// Relay returned a malformed invalid-signed-packet sequence header.
-    #[error("relay returned a malformed Pakrr-Invalid-Signed-Packet-Seq header")]
+    /// Gateway returned a malformed invalid-signed-packet sequence header.
+    #[error("gateway returned a malformed Pakrr-Invalid-Signed-Packet-Seq header")]
     InvalidSignedPacketSeqHeader,
 
-    /// Relay returned a malformed DHT stored nodes header.
-    #[error("relay returned a malformed Pakrr-Dht-Stored-Nodes header")]
+    /// Gateway returned a malformed DHT stored nodes header.
+    #[error("gateway returned a malformed Pakrr-Dht-Stored-Nodes header")]
     InvalidDhtStoredNodesHeader,
 
-    /// Relay request contained an invalid header.
-    #[error("relay request contained an invalid header: {0}")]
+    /// Gateway request contained an invalid header.
+    #[error("gateway request contained an invalid header: {0}")]
     InvalidHeader(header::InvalidHeaderValue),
 
-    /// Relay returned bad request.
-    #[error("relay returned bad request")]
+    /// Gateway returned bad request.
+    #[error("gateway returned bad request")]
     BadRequest,
 
-    /// Relay has a more recent signed packet.
-    #[error("relay has a more recent signed packet")]
+    /// Gateway has a more recent signed packet.
+    #[error("gateway has a more recent signed packet")]
     NotMostRecent,
 
-    /// Relay could not complete a DHT query.
-    #[error("relay DHT query is unavailable")]
+    /// Gateway could not complete a DHT query.
+    #[error("gateway DHT query is unavailable")]
     DhtUnavailable,
 
-    /// Relay returned an unexpected status code.
-    #[error("relay returned unexpected status code {0}")]
+    /// Gateway returned an unexpected status code.
+    #[error("gateway returned unexpected status code {0}")]
     UnexpectedStatus(StatusCode),
 
-    /// Relay reported a newer DHT mutable item that is not a valid signed packet.
+    /// Gateway reported a newer DHT mutable item that is not a valid signed packet.
     #[error(
-        "relay reported a newer DHT mutable item at seq {seq} that is not a valid signed packet"
+        "gateway reported a newer DHT mutable item at seq {seq} that is not a valid signed packet"
     )]
     InvalidSignedPacketSeq {
         /// Mutable item sequence number.
         seq: i64,
     },
 
-    /// Relay found no signed packet.
-    #[error("relay found no signed packet")]
+    /// Gateway found no signed packet.
+    #[error("gateway found no signed packet")]
     NotFound,
 }
 
-impl RelayError {
+impl GatewayError {
     fn from_reqwest(error: reqwest::Error) -> Self {
         if error.is_timeout() {
             Self::Timeout
@@ -348,7 +348,7 @@ fn extract_memento_datetime(response: &Response) -> Option<Timestamp> {
         .filter(|timestamp| timestamp <= &Timestamp::now())
 }
 
-fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>, RelayError> {
+fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>, GatewayError> {
     response
         .headers()
         .get(PAKRR_INVALID_SIGNED_PACKET_SEQ)
@@ -357,12 +357,12 @@ fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>,
                 .to_str()
                 .ok()
                 .and_then(|value| value.parse().ok())
-                .ok_or(RelayError::InvalidSignedPacketSeqHeader)
+                .ok_or(GatewayError::InvalidSignedPacketSeqHeader)
         })
         .transpose()
 }
 
-fn extract_dht_stored_nodes(response: &Response) -> Result<StoredNodeCount, RelayError> {
+fn extract_dht_stored_nodes(response: &Response) -> Result<StoredNodeCount, GatewayError> {
     let Some(value) = response.headers().get(PAKRR_DHT_STORED_NODES) else {
         return Ok(1);
     };
@@ -371,7 +371,7 @@ fn extract_dht_stored_nodes(response: &Response) -> Result<StoredNodeCount, Rela
         .to_str()
         .ok()
         .and_then(|value| value.parse().ok())
-        .ok_or(RelayError::InvalidDhtStoredNodesHeader)
+        .ok_or(GatewayError::InvalidDhtStoredNodesHeader)
 }
 
 fn invalid_seq_is_not_newer_than_request(seq: i64, newer_than: Option<&Timestamp>) -> bool {
@@ -394,14 +394,14 @@ fn should_retry_with_cache_bypass(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn read_body_with_limit(mut response: Response, limit: usize) -> Result<Bytes, RelayError> {
+async fn read_body_with_limit(mut response: Response, limit: usize) -> Result<Bytes, GatewayError> {
     reject_known_too_large(response.content_length(), limit)?;
 
     let mut payload = bytes::BytesMut::with_capacity(limit);
 
-    while let Some(chunk) = response.chunk().await.map_err(RelayError::from_reqwest)? {
+    while let Some(chunk) = response.chunk().await.map_err(GatewayError::from_reqwest)? {
         if payload.len() + chunk.len() > limit {
-            return Err(RelayError::BodyTooLarge { limit });
+            return Err(GatewayError::BodyTooLarge { limit });
         }
 
         payload.extend_from_slice(&chunk);
@@ -411,20 +411,20 @@ async fn read_body_with_limit(mut response: Response, limit: usize) -> Result<By
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn read_body_with_limit(response: Response, limit: usize) -> Result<Bytes, RelayError> {
+async fn read_body_with_limit(response: Response, limit: usize) -> Result<Bytes, GatewayError> {
     reject_known_too_large(response.content_length(), limit)?;
 
-    let payload = response.bytes().await.map_err(RelayError::from_reqwest)?;
+    let payload = response.bytes().await.map_err(GatewayError::from_reqwest)?;
 
     if payload.len() > limit {
-        return Err(RelayError::BodyTooLarge { limit });
+        return Err(GatewayError::BodyTooLarge { limit });
     }
     Ok(payload)
 }
 
-fn reject_known_too_large(content_length: Option<u64>, limit: usize) -> Result<(), RelayError> {
+fn reject_known_too_large(content_length: Option<u64>, limit: usize) -> Result<(), GatewayError> {
     match content_length {
-        Some(length) if length > limit as u64 => Err(RelayError::BodyTooLarge { limit }),
+        Some(length) if length > limit as u64 => Err(GatewayError::BodyTooLarge { limit }),
         _ => Ok(()),
     }
 }
@@ -451,9 +451,9 @@ mod tests {
 
     const TIMEOUT: Duration = Duration::from_secs(1);
 
-    fn test_client(base_url: Url) -> RelayClient {
+    fn test_client(base_url: Url) -> GatewayClient {
         let client = Client::builder().build().unwrap();
-        RelayClient::new(base_url, client, TIMEOUT).unwrap()
+        GatewayClient::new(base_url, client, TIMEOUT).unwrap()
     }
 
     #[rstest]
@@ -484,7 +484,7 @@ mod tests {
             }),
         );
         let client =
-            RelayClient::new(serve(app).await, Client::new(), Duration::from_secs(30)).unwrap();
+            GatewayClient::new(serve(app).await, Client::new(), Duration::from_secs(30)).unwrap();
 
         let error = tokio::time::timeout(Duration::from_secs(2), async {
             if publish {
@@ -501,25 +501,25 @@ mod tests {
 
         assert_eq!(
             error.to_string(),
-            RelayError::from_status(status).to_string()
+            GatewayError::from_status(status).to_string()
         );
     }
 
     #[test]
-    fn relay_origin_omits_credentials_path_and_query() {
+    fn gateway_origin_omits_credentials_path_and_query() {
         let url = Url::parse(
-            "https://username:password@example.com:8443/relay/key?token=secret&policy=cache-only",
+            "https://username:password@example.com:8443/gateway/key?token=secret&policy=cache-only",
         )
         .unwrap();
 
-        assert_eq!(relay_origin(&url), "https://example.com:8443");
+        assert_eq!(gateway_origin(&url), "https://example.com:8443");
     }
 
     #[test]
-    fn relay_503_status_maps_to_dht_unavailable() {
+    fn gateway_503_status_maps_to_dht_unavailable() {
         assert!(matches!(
-            RelayError::from_status(StatusCode::SERVICE_UNAVAILABLE),
-            RelayError::DhtUnavailable
+            GatewayError::from_status(StatusCode::SERVICE_UNAVAILABLE),
+            GatewayError::DhtUnavailable
         ));
     }
 
@@ -555,7 +555,7 @@ mod tests {
 
         let error = client.publish(&signed_packet).await.unwrap_err();
 
-        assert!(matches!(error, RelayError::InvalidDhtStoredNodesHeader));
+        assert!(matches!(error, GatewayError::InvalidDhtStoredNodesHeader));
     }
 
     #[tokio::test]
@@ -577,7 +577,7 @@ mod tests {
     async fn resolve_maps_503_to_dht_unavailable() {
         assert!(matches!(
             resolve_error_for_status(HttpStatusCode::SERVICE_UNAVAILABLE).await,
-            RelayError::DhtUnavailable
+            GatewayError::DhtUnavailable
         ));
     }
 
@@ -595,7 +595,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::NotFound));
+        assert!(matches!(error, GatewayError::NotFound));
     }
 
     #[tokio::test]
@@ -619,7 +619,7 @@ mod tests {
 
         assert!(matches!(
             error,
-            RelayError::InvalidSignedPacketSeq { seq: 42 }
+            GatewayError::InvalidSignedPacketSeq { seq: 42 }
         ));
     }
 
@@ -646,7 +646,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::NotFound));
+        assert!(matches!(error, GatewayError::NotFound));
     }
 
     #[tokio::test]
@@ -674,7 +674,7 @@ mod tests {
 
         assert!(matches!(
             error,
-            RelayError::InvalidSignedPacketSeq { seq: 43 }
+            GatewayError::InvalidSignedPacketSeq { seq: 43 }
         ));
     }
 
@@ -697,7 +697,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::InvalidSignedPacketSeqHeader));
+        assert!(matches!(error, GatewayError::InvalidSignedPacketSeqHeader));
     }
 
     #[tokio::test]
@@ -718,7 +718,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::NotFound));
+        assert!(matches!(error, GatewayError::NotFound));
     }
 
     #[tokio::test]
@@ -728,7 +728,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
 
                 move |headers: HeaderMap| {
                     let payload = payload.clone();
@@ -762,7 +762,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
 
                 move |headers: HeaderMap| {
                     let payload = payload.clone();
@@ -801,7 +801,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
                 let seen_header = seen_header.clone();
 
                 move |headers: HeaderMap| {
@@ -849,7 +849,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = packet.to_relay_payload();
+                let payload = packet.to_gateway_payload();
                 move |headers: HeaderMap| {
                     let payload = payload.clone();
                     async move {
@@ -882,7 +882,7 @@ mod tests {
                     Some(lower_bound),
                 )
                 .await;
-            assert!(matches!(result, Err(RelayError::NotFound)));
+            assert!(matches!(result, Err(GatewayError::NotFound)));
         }
     }
 
@@ -893,7 +893,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
 
                 move |headers: HeaderMap| {
                     let payload = payload.clone();
@@ -934,7 +934,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::BodyTooLarge { .. }));
+        assert!(matches!(error, GatewayError::BodyTooLarge { .. }));
     }
 
     #[test]
@@ -958,7 +958,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::InvalidSignedPacket(_)));
+        assert!(matches!(error, GatewayError::InvalidSignedPacket(_)));
     }
 
     #[tokio::test]
@@ -970,7 +970,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
                 let last_seen = last_seen.format_http_date().unwrap();
 
                 move || {
@@ -1001,7 +1001,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
 
                 move || {
                     let payload = payload.clone();
@@ -1035,7 +1035,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
                 let future_last_seen = future_last_seen.format_http_date_saturating();
 
                 move || {
@@ -1064,7 +1064,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
 
                 move || {
                     let payload = payload.clone();
@@ -1093,7 +1093,7 @@ mod tests {
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
             get({
-                let payload = signed_packet.to_relay_payload();
+                let payload = signed_packet.to_gateway_payload();
 
                 move || {
                     let payload = payload.clone();
@@ -1113,7 +1113,7 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(matches!(error, RelayError::NotFound));
+        assert!(matches!(error, GatewayError::NotFound));
     }
 
     // We test that the client can work with HTTPS endpoints; however, this does
@@ -1148,7 +1148,7 @@ mod tests {
         );
     }
 
-    async fn resolve_error_for_status(status: HttpStatusCode) -> RelayError {
+    async fn resolve_error_for_status(status: HttpStatusCode) -> GatewayError {
         let keypair = Keypair::random();
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),

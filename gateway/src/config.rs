@@ -1,4 +1,4 @@
-//! Configuration for Pakrr relay
+//! Configuration for Pakrr gateway
 
 use anyhow::{Context, Result};
 use ipnet::IpNet;
@@ -21,7 +21,7 @@ pub const DEFAULT_HTTP_MAX_CONNECTION_AGE_SECONDS: u64 = 5 * 60;
 pub const CACHE_DIR: &str = "pakrr-cache";
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct RelayConfig {
+pub struct GatewayConfig {
     #[serde(default)]
     pub http: HttpConfig,
     #[serde(default)]
@@ -31,7 +31,7 @@ pub struct RelayConfig {
     pub cache: CacheConfig,
 }
 
-impl Default for RelayConfig {
+impl Default for GatewayConfig {
     fn default() -> Self {
         Self {
             http: HttpConfig::default(),
@@ -147,14 +147,14 @@ impl Default for CacheConfig {
     }
 }
 
-impl RelayConfig {
+impl GatewayConfig {
     /// Load the config from a file.
-    pub async fn load(path: impl AsRef<Path>) -> Result<RelayConfig> {
+    pub async fn load(path: impl AsRef<Path>) -> Result<GatewayConfig> {
         let content = tokio::fs::read_to_string(path.as_ref())
             .await
             .with_context(|| format!("failed to read {}", path.as_ref().to_string_lossy()))?;
 
-        let mut config: RelayConfig = toml::from_str(&content)?;
+        let mut config: GatewayConfig = toml::from_str(&content)?;
         config.cache.path = config
             .cache
             .path
@@ -239,7 +239,7 @@ fn resolve_cache_path(cache_path: PathBuf, config_file_path: &Path) -> Result<Pa
 #[cfg(test)]
 mod tests {
     use super::{
-        validate_cache_ttl, validate_http, CacheConfig, HttpConfig, RelayConfig,
+        validate_cache_ttl, validate_http, CacheConfig, HttpConfig, GatewayConfig,
         DEFAULT_HTTP_MAX_CONNECTIONS, DEFAULT_HTTP_MAX_CONNECTION_AGE_SECONDS,
     };
 
@@ -247,10 +247,10 @@ mod tests {
     fn client_identity_defaults_to_direct_and_round_trips() {
         use super::ClientIdentityConfig;
         for input in ["", "[http]\nport = 1234"] {
-            let config: RelayConfig = toml::from_str(input).unwrap();
+            let config: GatewayConfig = toml::from_str(input).unwrap();
             assert_eq!(config.http.client_identity, ClientIdentityConfig::Direct {});
         }
-        let config: RelayConfig = toml::from_str(
+        let config: GatewayConfig = toml::from_str(
             r#"[http.client_identity]
 mode = "http_header"
 header = "X-Real-IP"
@@ -276,24 +276,24 @@ trusted_proxies = ["127.0.0.1/32", "::1/128"]"#,
             "mode = 'proxy_protocol'",
             "mode = 'http_header'\nheader = 'X-Real-IP'\ntrusted_proxies = ['127.0.0.1/32']\nextra = true",
         ] {
-            let parsed = toml::from_str::<RelayConfig>(&format!("[http.client_identity]\n{identity}"));
+            let parsed = toml::from_str::<GatewayConfig>(&format!("[http.client_identity]\n{identity}"));
             assert!(parsed.is_err(), "{identity}");
         }
     }
 
     #[test]
     fn default_config_enables_rate_limiter() {
-        assert!(RelayConfig::default().rate_limiter.is_some());
+        assert!(GatewayConfig::default().rate_limiter.is_some());
     }
 
     #[test]
     fn http_port_defaults_to_a_non_dht_port() {
-        assert_eq!(RelayConfig::default().http.port, 8080);
+        assert_eq!(GatewayConfig::default().http.port, 8080);
     }
 
     #[test]
     fn http_connection_limits_default_when_omitted() {
-        let config: RelayConfig = toml::from_str("[http]\nport = 1234").unwrap();
+        let config: GatewayConfig = toml::from_str("[http]\nport = 1234").unwrap();
 
         assert_eq!(config.http.max_connections, DEFAULT_HTTP_MAX_CONNECTIONS);
         assert_eq!(
@@ -304,7 +304,7 @@ trusted_proxies = ["127.0.0.1/32", "::1/128"]"#,
 
     #[test]
     fn http_connection_limits_can_be_overridden() {
-        let config: RelayConfig =
+        let config: GatewayConfig =
             toml::from_str("[http]\nmax_connections = 2048\nmax_connection_age_seconds = 600")
                 .unwrap();
 

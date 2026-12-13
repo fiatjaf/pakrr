@@ -81,7 +81,7 @@ impl SignedPacket {
     /// - Size analysis of the DNS content
     ///
     /// Note: This is only the DNS packet part, not the full pakrr format.
-    /// For relay publishing, use the packet directly with `client.publish()`.
+    /// For gateway publishing, use the packet directly with `client.publish()`.
     /// For reconstruction, use `bytes()` instead.
     #[wasm_bindgen(js_name = compressedBytes)]
     pub fn compressed_bytes(&self) -> Result<js_sys::Uint8Array, JsValue> {

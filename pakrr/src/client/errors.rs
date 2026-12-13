@@ -1,11 +1,11 @@
-#[cfg(relays)]
-use crate::relay_client::RelayError;
+#[cfg(gateways)]
+use crate::gateway_client::GatewayError;
 
 /// Errors that can occur while building a [`super::Client`].
 #[derive(thiserror::Error, Debug)]
 pub enum BuildError {
-    /// Client configured without DHT client or relays.
-    #[error("client configured without DHT client or relays")]
+    /// Client configured without DHT client or gateways.
+    #[error("client configured without DHT client or gateways")]
     NoNetwork,
 
     #[cfg(dht)]
@@ -13,15 +13,15 @@ pub enum BuildError {
     #[error("failed to build the DHT client: {0}")]
     DhtBuildError(std::io::Error),
 
-    #[cfg(relays)]
-    /// Passed an empty list of relays.
-    #[error("passed an empty list of relays")]
-    EmptyListOfRelays,
+    #[cfg(gateways)]
+    /// Passed an empty list of gateways.
+    #[error("passed an empty list of gateways")]
+    EmptyListOfGateways,
 
-    #[cfg(relays)]
-    /// Failed to build the relay backend.
-    #[error("failed to build the relays client: {0}")]
-    RelayBuildError(RelayError),
+    #[cfg(gateways)]
+    /// Failed to build the gateway backend.
+    #[error("failed to build the gateways client: {0}")]
+    GatewayBuildError(GatewayError),
 }
 
 /// Errors that can occur while publishing a [`crate::SignedPacket`].
@@ -31,7 +31,7 @@ pub enum PublishError {
     #[error("DHT publish queried no nodes")]
     NoDhtNodesQueried,
 
-    /// No DHT node or relay produced a response for the publish query.
+    /// No DHT node or gateway produced a response for the publish query.
     #[error("publish query received no responses")]
     NoResponses,
 
@@ -60,7 +60,7 @@ pub enum ResolveError {
     #[error("DHT resolve queried no nodes")]
     NoDhtNodesQueried,
 
-    /// No DHT node or relay produced a response for the resolve query.
+    /// No DHT node or gateway produced a response for the resolve query.
     #[error("resolve query received no responses")]
     NoResponses,
 
@@ -99,14 +99,14 @@ impl From<crate::dht::PublishError> for PublishError {
     }
 }
 
-#[cfg(relays)]
-impl From<RelayError> for PublishError {
-    fn from(value: RelayError) -> Self {
+#[cfg(gateways)]
+impl From<GatewayError> for PublishError {
+    fn from(value: GatewayError) -> Self {
         match value {
-            RelayError::Timeout | RelayError::Request(_) | RelayError::DhtUnavailable => {
+            GatewayError::Timeout | GatewayError::Request(_) | GatewayError::DhtUnavailable => {
                 PublishError::NoResponses
             }
-            RelayError::NotMostRecent => PublishError::NotMostRecent,
+            GatewayError::NotMostRecent => PublishError::NotMostRecent,
             _ => PublishError::UnexpectedResponses,
         }
     }
@@ -127,82 +127,82 @@ impl From<crate::dht::ResolveError> for ResolveError {
     }
 }
 
-#[cfg(relays)]
-impl From<RelayError> for ResolveError {
-    fn from(value: RelayError) -> Self {
+#[cfg(gateways)]
+impl From<GatewayError> for ResolveError {
+    fn from(value: GatewayError) -> Self {
         match value {
-            RelayError::Timeout | RelayError::Request(_) | RelayError::DhtUnavailable => {
+            GatewayError::Timeout | GatewayError::Request(_) | GatewayError::DhtUnavailable => {
                 ResolveError::NoResponses
             }
-            RelayError::NotFound => ResolveError::NotFound,
-            RelayError::InvalidSignedPacketSeq { seq } => ResolveError::InvalidSignedPacket { seq },
+            GatewayError::NotFound => ResolveError::NotFound,
+            GatewayError::InvalidSignedPacketSeq { seq } => ResolveError::InvalidSignedPacket { seq },
             _ => ResolveError::UnexpectedResponses,
         }
     }
 }
 
-#[cfg(all(test, relays))]
-mod relay_tests {
+#[cfg(all(test, gateways))]
+mod gateway_tests {
     use super::*;
-    use crate::relay_client::RelayError;
+    use crate::gateway_client::GatewayError;
 
-    fn relay_request_error() -> RelayError {
+    fn gateway_request_error() -> GatewayError {
         let error = reqwest::Client::new().get("://").build().unwrap_err();
-        RelayError::Request(error)
+        GatewayError::Request(error)
     }
 
     #[test]
-    fn dht_relay_errors_map_to_publish_errors() {
+    fn dht_gateway_errors_map_to_publish_errors() {
         assert!(matches!(
-            PublishError::from(RelayError::DhtUnavailable),
+            PublishError::from(GatewayError::DhtUnavailable),
             PublishError::NoResponses
         ));
     }
 
     #[test]
-    fn dht_relay_errors_map_to_resolve_errors() {
+    fn dht_gateway_errors_map_to_resolve_errors() {
         assert!(matches!(
-            ResolveError::from(RelayError::DhtUnavailable),
+            ResolveError::from(GatewayError::DhtUnavailable),
             ResolveError::NoResponses
         ));
     }
 
     #[test]
-    fn relay_timeouts_map_to_operation_specific_errors() {
+    fn gateway_timeouts_map_to_operation_specific_errors() {
         assert_eq!(
-            PublishError::from(RelayError::Timeout),
+            PublishError::from(GatewayError::Timeout),
             PublishError::NoResponses
         );
         assert_eq!(
-            ResolveError::from(RelayError::Timeout),
+            ResolveError::from(GatewayError::Timeout),
             ResolveError::NoResponses
         );
     }
 
     #[test]
-    fn relay_request_failures_map_to_no_response_errors() {
+    fn gateway_request_failures_map_to_no_response_errors() {
         assert_eq!(
-            PublishError::from(relay_request_error()),
+            PublishError::from(gateway_request_error()),
             PublishError::NoResponses
         );
         assert_eq!(
-            ResolveError::from(relay_request_error()),
+            ResolveError::from(gateway_request_error()),
             ResolveError::NoResponses
         );
     }
 
     #[test]
-    fn relay_bad_request_is_an_unexpected_resolve_response() {
+    fn gateway_bad_request_is_an_unexpected_resolve_response() {
         assert_eq!(
-            ResolveError::from(RelayError::BadRequest),
+            ResolveError::from(GatewayError::BadRequest),
             ResolveError::UnexpectedResponses
         );
     }
 
     #[test]
-    fn relay_bad_request_is_an_unexpected_publish_response() {
+    fn gateway_bad_request_is_an_unexpected_publish_response() {
         assert_eq!(
-            PublishError::from(RelayError::BadRequest),
+            PublishError::from(GatewayError::BadRequest),
             PublishError::UnexpectedResponses
         );
     }

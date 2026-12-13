@@ -1,15 +1,15 @@
 mod backend_impl;
 mod cache_context;
-#[cfg(all(dht, relays))]
+#[cfg(all(dht, gateways))]
 mod combined;
 #[cfg(dht)]
 mod dht;
-#[cfg(relays)]
+#[cfg(gateways)]
 mod publish_result_accumulator;
-#[cfg(relays)]
-mod relay;
+#[cfg(gateways)]
+mod gateway;
 mod resolve_policy;
-#[cfg(any(dht, relays))]
+#[cfg(any(dht, gateways))]
 mod resolve_result_accumulator;
 
 pub(super) use self::backend_impl::Backend;

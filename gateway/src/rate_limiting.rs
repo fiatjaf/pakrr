@@ -45,7 +45,7 @@ pub struct RateLimiterConfig {
     /// User-initiated DHT operation quota applied per normalized real IP.
     ///
     /// This is separate from [`Self::quota`] and is consumed only when a request
-    /// makes the relay contact the DHT: PUT publishes, GET cache misses, expired
+    /// makes the gateway contact the DHT: PUT publishes, GET cache misses, expired
     /// `CacheFirst` entries, and `NetworkOnly` requests. Cache hits and
     /// `CacheOnly` requests do not consume this quota.
     pub user_dht_quota: RequestCountQuota,

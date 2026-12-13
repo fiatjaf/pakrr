@@ -18,7 +18,7 @@ pub async fn put(
     body: Bytes,
 ) -> Result<PutResponse, Error> {
     let real_ip = real_ip.as_ref().map(|extension| &extension.0);
-    let signed_packet = SignedPacket::from_relay_payload(&public_key, &body)
+    let signed_packet = SignedPacket::from_gateway_payload(&public_key, &body)
         .map_err(|error| Error::new(StatusCode::BAD_REQUEST, error))?;
     let stored_on = state.dht.publish(&signed_packet, real_ip).await?;
 

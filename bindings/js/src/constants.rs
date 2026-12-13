@@ -13,9 +13,9 @@ pub const MS_TO_MICROSECONDS: u64 = 1000;
 
 // === Client Timeout Constants ===
 
-/// Default timeout for relay HTTP requests in milliseconds (30 seconds).
+/// Default timeout for gateway HTTP requests in milliseconds (30 seconds).
 ///
-/// The JS client uses only the relay backend, so this configures reqwest's
+/// The JS client uses only the gateway backend, so this configures reqwest's
 /// request timeout directly. Keep it independent from the shorter default
 /// shared with DHT requests by the core client.
 pub const DEFAULT_TIMEOUT_MS: u32 = 30_000;

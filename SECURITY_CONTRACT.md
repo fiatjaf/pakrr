@@ -1,7 +1,7 @@
 # Security contract
 
 Pakrr maps secp256k1 (BIP340 x-only) identities to signed DNS records. The Rust library publishes
-and resolves them; the relay bridges HTTP and DHT; JS/WASM bindings use relays.
+and resolves them; the gateway bridges HTTP and DHT; JS/WASM bindings use gateways.
 Pubky uses this to discover homeservers. Keys control publication and may
 authenticate services; failures can misdirect connections or deny discovery.
 
@@ -11,7 +11,7 @@ conditions below, not a completed audit.
 
 ## From a key to a trusted connection
 
-Peers, relays, and publishers may be hostile. Network resolution must verify
+Peers, gateways, and publishers may be hostile. Network resolution must verify
 that records belong to the requested key. This establishes the signer's
 authority over those records, not the safety of their contents or destinations.
 Applications choose trusted identities and enforce authorization and
@@ -35,7 +35,7 @@ failures, and rely on conventional HTTPS and its certificate trust model. See
 
 The signer chooses the timestamp, including past or future values; a signature
 does not prove publication time. Cache freshness also depends on local time and
-unsigned observation metadata that relays can misreport. Choosing a
+unsigned observation metadata that gateways can misreport. Choosing a
 [resolution policy](pakrr/src/types/resolve_policy.rs) is the caller's choice:
 valid results can be stale, and concurrent lookups need not return in order.
 Shared-cache writers must meet the
@@ -43,9 +43,9 @@ Shared-cache writers must meet the
 
 Records are public, with no confidentiality, global freshness, durable storage,
 or availability guarantee. Publishers must republish; consumers must tolerate
-withheld records and outages. Relay limits constrain hostile requests but cannot
+withheld records and outages. Gateway limits constrain hostile requests but cannot
 prevent every denial of service. Operators own capacity, host and transport
-protection, including the [proxy trust boundary](relay/src/rate_limiting.rs).
+protection, including the [proxy trust boundary](gateway/src/rate_limiting.rs).
 
 ## Evidence and maintenance
 

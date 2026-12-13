@@ -11,13 +11,13 @@ Public-Key Addressable Resource Records for publishing and resolving DNS packets
 This package is generated via `wasm-pack` and includes TypeScript definitions.
 
 ```bash
-npm install @synonymdev/pkarr
+npm install @synonymdev/pakrr
 ```
 
 ### 🚀 Quick Start
 
 ```javascript
-const { Client, Keypair, ResolvePolicy, SignedPacket } = require('@synonymdev/pkarr');
+const { Client, Keypair, ResolvePolicy, SignedPacket } = require('@synonymdev/pakrr');
 
 // Create a new keypair and client
 const keypair = new Keypair();
@@ -45,7 +45,7 @@ console.log('Records:', resolved?.records ?? 'No packet found');
 
 #### Core Classes
 
-- **`Client`** - Publish and resolve packets via Pubky relays
+- **`Client`** - Publish and resolve packets via Pubky gateways
 - **`ResolvePolicy`** - Select cache-only, cache-first, or network-only resolution
 - **`Keypair`** - Generate and manage secp256k1 keypairs
 - **`SignedPacket`** - Build and sign DNS packets
@@ -54,23 +54,23 @@ console.log('Records:', resolved?.records ?? 'No packet found');
 #### Client Methods
 
 ```javascript
-const { Client, ResolvePolicy } = require('@synonymdev/pkarr');
+const { Client, ResolvePolicy } = require('@synonymdev/pakrr');
 
-const client = new Client(); // Default relays and 30s timeout
-const customClient = new Client(relays, timeoutMs);   // Custom configuration
+const client = new Client(); // Default gateways and 30s timeout
+const customClient = new Client(gateways, timeoutMs);   // Custom configuration
 
 const storedNodeCount = await client.publish(packet); // Minimum known DHT node count
 const cached = await client.resolve(publicKey, ResolvePolicy.CacheOnly);
 const fresh = await client.resolve(publicKey, ResolvePolicy.CacheFirst);
 const latest = await client.resolve(publicKey, ResolvePolicy.NetworkOnly);
 
-const relays = Client.defaultRelays();          // Get default relay list
+const gateways = Client.defaultGateways();          // Get default gateway list
 ```
 
 #### Keypair Operations
 
 ```javascript
-const { Keypair } = require('@synonymdev/pkarr');
+const { Keypair } = require('@synonymdev/pakrr');
 
 const keypair = new Keypair();                    // Generate new keypair
 const restored = Keypair.fromSecretKey(bytes);    // Restore from an existing secret
@@ -83,7 +83,7 @@ const secretBytes = keypair.secretKeyBytes();     // Raw secret key bytes
 #### Packet Building
 
 ```javascript
-const { SignedPacket } = require('@synonymdev/pkarr');
+const { SignedPacket } = require('@synonymdev/pakrr');
 
 const builder = SignedPacket.builder();
 
@@ -131,26 +131,26 @@ npm run example          # Basic publish/resolve workflow
 
 ### 🌐 Network Operations
 
-The client by **default** uses the following relays:
-- `https://pkarr.pubky.app`
-- `https://pkarr.pubky.org`
+The client by **default** uses the following gateways:
+- `https://pakrr.pubky.app`
+- `https://pakrr.pubky.org`
 
 #### Custom Configuration
 
-To publish the records to a custom relay, compile the `pakrr-relay` binary from source. Navigate to the pakrr [repository](https://github.com/fiatjaf/pakrr) and:
+To publish the records to a custom gateway, compile the `pakrr-gateway` binary from source. Navigate to the pakrr [repository](https://github.com/fiatjaf/pakrr) and:
 
 ```bash
-cargo build -p pakrr-relay --features testnet
-./target/debug/pakrr-relay --testnet
+cargo build -p pakrr-gateway --features testnet
+./target/debug/pakrr-gateway --testnet
 ```
 
-After configuring your custom relay, you can initialize a client with custom relay URLs:
+After configuring your custom gateway, you can initialize a client with custom gateway URLs:
 
 ```javascript
-const { Client } = require('@synonymdev/pkarr');
+const { Client } = require('@synonymdev/pakrr');
 
-const customRelays = ['http://localhost:15411'];
-const client = new Client(customRelays, 10000); // 10s timeout
+const customGateways = ['http://localhost:15411'];
+const client = new Client(customGateways, 10000); // 10s timeout
 ```
 
 ### 🧪 Testing and Examples
@@ -158,7 +158,7 @@ const client = new Client(customRelays, 10000); // 10s timeout
 To run tests and examples:
 
 ```bash
-# Run tests. NOTE: Integration tests require a local pakrr-relay server (see Custom Configuration above)
+# Run tests. NOTE: Integration tests require a local pakrr-gateway server (see Custom Configuration above)
 cd pkg
 npm run test
 

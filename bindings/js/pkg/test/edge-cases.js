@@ -519,9 +519,9 @@ async function runEdgeCasesTests() {
         });
     });
     
-    // Test 16: Client with invalid relay URLs
-    test("Client with invalid relay URLs", () => {
-        const invalidRelays = [
+    // Test 16: Client with invalid gateway URLs
+    test("Client with invalid gateway URLs", () => {
+        const invalidGateways = [
             ["not-a-url"],
             ["ftp://invalid.protocol"],
             [""],
@@ -529,10 +529,10 @@ async function runEdgeCasesTests() {
             ["https://"],
         ];
         
-        invalidRelays.forEach(relays => {
+        invalidGateways.forEach(gateways => {
             try {
                 // This might not throw an error immediately, but should handle gracefully
-                const client = new Client(relays, 5000);
+                const client = new Client(gateways, 5000);
                 // If it doesn't throw, that's also acceptable
             } catch (error) {
                 // Expected for some cases
@@ -569,8 +569,8 @@ async function runEdgeCasesTests() {
     
     // Test 18: Concurrent client resolves
     await asyncTest("Concurrent client resolves", async () => {
-        const relays = ["http://127.0.0.1:15411"];
-        const publisher = new Client(relays, 10_000);
+        const gateways = ["http://127.0.0.1:15411"];
+        const publisher = new Client(gateways, 10_000);
         const keypairs = Array.from({ length: 5 }, () => new Keypair());
         
         // Create packets
@@ -580,14 +580,14 @@ async function runEdgeCasesTests() {
             return builder.buildAndSign(kp);
         });
         
-        // Publish sequentially because each relay PUT performs a DHT publish.
+        // Publish sequentially because each gateway PUT performs a DHT publish.
         for (const packet of packets) {
             await publisher.publish(packet);
         }
 
-        // Use a fresh client so concurrent resolves go through the relay rather
+        // Use a fresh client so concurrent resolves go through the gateway rather
         // than returning from the publisher's local cache.
-        const resolver = new Client(relays, 10_000);
+        const resolver = new Client(gateways, 10_000);
         const resolvePromises = keypairs.map(kp =>
             resolver.resolve(kp.publicKey(), ResolvePolicy.CacheFirst)
         );

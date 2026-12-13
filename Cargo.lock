@@ -1610,6 +1610,97 @@ dependencies = [
 ]
 
 [[package]]
+name = "pakrr"
+version = "9.0.0"
+dependencies = [
+ "anyhow",
+ "async-compat",
+ "axum",
+ "axum-server",
+ "base32",
+ "base64",
+ "bech32",
+ "byteorder",
+ "bytes",
+ "cfg_aliases",
+ "clap",
+ "console_log",
+ "dht",
+ "document-features",
+ "dyn-clone",
+ "futures-buffered",
+ "futures-lite",
+ "genawaiter",
+ "getrandom 0.4.3",
+ "heed",
+ "httpdate",
+ "js-sys",
+ "k256",
+ "log",
+ "lru 0.19.2",
+ "page_size",
+ "pakrr-gateway",
+ "postcard",
+ "reqwest",
+ "rstest",
+ "self_cell",
+ "serde",
+ "sha1_smol",
+ "simple-dns",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+]
+
+[[package]]
+name = "pakrr-gateway"
+version = "3.0.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "bytes",
+ "clap",
+ "dht",
+ "governor",
+ "h2",
+ "http",
+ "httpdate",
+ "hyper-util",
+ "ipnet",
+ "pakrr",
+ "reqwest",
+ "serde",
+ "tokio",
+ "toml",
+ "tower-http 0.7.1",
+ "tower_governor",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "pakrr-js"
+version = "9.0.0"
+dependencies = [
+ "cfg_aliases",
+ "console_error_panic_hook",
+ "console_log",
+ "js-sys",
+ "pakrr",
+ "simple-dns",
+ "thiserror 2.0.21",
+ "url",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1711,97 +1802,6 @@ name = "pin-project-lite"
 version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
-
-[[package]]
-name = "pakrr"
-version = "9.0.0"
-dependencies = [
- "anyhow",
- "async-compat",
- "axum",
- "axum-server",
- "base32",
- "base64",
- "bech32",
- "byteorder",
- "bytes",
- "cfg_aliases",
- "clap",
- "console_log",
- "dht",
- "document-features",
- "dyn-clone",
- "futures-buffered",
- "futures-lite",
- "genawaiter",
- "getrandom 0.4.3",
- "heed",
- "httpdate",
- "js-sys",
- "k256",
- "log",
- "lru 0.19.2",
- "page_size",
- "pakrr-relay",
- "postcard",
- "reqwest",
- "rstest",
- "self_cell",
- "serde",
- "sha1_smol",
- "simple-dns",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
- "wasm-bindgen",
- "wasm-bindgen-test",
-]
-
-[[package]]
-name = "pakrr-js"
-version = "9.0.0"
-dependencies = [
- "cfg_aliases",
- "console_error_panic_hook",
- "console_log",
- "js-sys",
- "pakrr",
- "simple-dns",
- "thiserror 2.0.21",
- "url",
- "wasm-bindgen",
- "wasm-bindgen-futures",
-]
-
-[[package]]
-name = "pakrr-relay"
-version = "3.0.0"
-dependencies = [
- "anyhow",
- "axum",
- "bytes",
- "clap",
- "dht",
- "governor",
- "h2",
- "http",
- "httpdate",
- "hyper-util",
- "ipnet",
- "pakrr",
- "reqwest",
- "serde",
- "tokio",
- "toml",
- "tower-http 0.7.1",
- "tower_governor",
- "tracing",
- "tracing-subscriber",
- "url",
-]
 
 [[package]]
 name = "pkcs8"

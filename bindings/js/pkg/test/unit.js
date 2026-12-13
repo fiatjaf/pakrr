@@ -36,18 +36,18 @@ async function runUnitTests() {
         if (ResolvePolicy.NetworkOnly === undefined) throw new Error("NetworkOnly not exported");
     });
     
-    // Test 2: Client with custom relays
-    test("Client with custom relays", () => {
-        const customRelays = ['https://example.com'];
-        const client = new Client(customRelays, 5000);
+    // Test 2: Client with custom gateways
+    test("Client with custom gateways", () => {
+        const customGateways = ['https://example.com'];
+        const client = new Client(customGateways, 5000);
         if (!client) throw new Error("Client with custom config not created");
     });
     
-    // Test 3: Default relays static method
-    test("Default relays static method", () => {
-        const relays = Client.defaultRelays();
-        if (!relays || relays.length === 0) throw new Error("No default relays returned");
-        if (relays.length !== 2) throw new Error("Expected 2 default relays");
+    // Test 3: Default gateways static method
+    test("Default gateways static method", () => {
+        const gateways = Client.defaultGateways();
+        if (!gateways || gateways.length === 0) throw new Error("No default gateways returned");
+        if (gateways.length !== 2) throw new Error("Expected 2 default gateways");
     });
     
     // Test 4: Keypair generation

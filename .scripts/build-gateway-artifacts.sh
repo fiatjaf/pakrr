@@ -7,7 +7,7 @@ if ! command -v cross >/dev/null 2>&1; then
     exit 1
 fi
 
-VERSION=$(cargo pkgid -p pakrr-relay | sed 's/.*#//;s/.*@//')
+VERSION=$(cargo pkgid -p pakrr-gateway | sed 's/.*#//;s/.*@//')
 ARTIFACTS_DIR=target/github-release
 mkdir -p "$ARTIFACTS_DIR"
 rm -f "$ARTIFACTS_DIR"/*.tar.gz
@@ -15,17 +15,17 @@ rm -f "$ARTIFACTS_DIR"/*.tar.gz
 build_target() {
     local target=$1
     local platform=$2
-    local archive_name="pakrr-relay-v${VERSION}-${platform}"
+    local archive_name="pakrr-gateway-v${VERSION}-${platform}"
     local staging_dir="$ARTIFACTS_DIR/$archive_name"
     # Keep host build scripts separate across images with different libc versions.
     local target_dir="target/cross/$target"
-    local binary_name=pakrr-relay
+    local binary_name=pakrr-gateway
     if [[ "$target" == *-windows-* ]]; then
-        binary_name=pakrr-relay.exe
+        binary_name=pakrr-gateway.exe
     fi
 
-    echo "Building pakrr-relay for $target"
-    CARGO_TARGET_DIR="$target_dir" cross build -p pakrr-relay --release --locked --target "$target"
+    echo "Building pakrr-gateway for $target"
+    CARGO_TARGET_DIR="$target_dir" cross build -p pakrr-gateway --release --locked --target "$target"
 
     mkdir -p "$staging_dir"
     cp "$target_dir/$target/release/$binary_name" "$staging_dir/"

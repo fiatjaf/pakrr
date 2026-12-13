@@ -33,28 +33,28 @@ impl Client {
     pub(crate) fn new(config: Config) -> Result<Self, BuildError> {
         let cache = build_cache(config.cache_size, config.cache);
 
-        #[cfg(relays)]
-        let relay = config
-            .relays
-            .map(|relays| {
-                Backend::relay(relays, config.relay_request_timeout, config.reqwest_client)
+        #[cfg(gateways)]
+        let gateway = config
+            .gateways
+            .map(|gateways| {
+                Backend::gateway(gateways, config.gateway_request_timeout, config.reqwest_client)
             })
             .transpose()?;
-        #[cfg(not(relays))]
-        let relay: Option<Backend> = None;
+        #[cfg(not(gateways))]
+        let gateway: Option<Backend> = None;
 
         #[cfg(dht)]
         let dht = config.dht.map(Backend::dht).transpose()?;
         #[cfg(not(dht))]
         let dht: Option<Backend> = None;
 
-        let backend = match (dht, relay) {
+        let backend = match (dht, gateway) {
             (Some(dht), None) => dht,
-            (None, Some(relay)) => relay,
+            (None, Some(gateway)) => gateway,
             (None, None) => return Err(BuildError::NoNetwork),
-            (Some(dht), Some(relay)) => dht
-                .checked_combine(relay)
-                .expect("failed to merge dht and relays backends"),
+            (Some(dht), Some(gateway)) => dht
+                .checked_combine(gateway)
+                .expect("failed to merge dht and gateways backends"),
         };
 
         Ok(Self {
@@ -80,7 +80,7 @@ impl Client {
     /// acknowledged storing the packet. When multiple publishing backends are
     /// configured, this is the maximum count reported by any successful
     /// backend, not a sum, because multiple backends may store the packet on
-    /// the same DHT nodes. When publishing only through relays, older relays
+    /// the same DHT nodes. When publishing only through gateways, older gateways
     /// that do not return this count are treated as if one DHT node
     /// acknowledged storing the packet.
     ///
@@ -284,7 +284,7 @@ mod tests {
         assert!(build_cache(crate::DEFAULT_CACHE_SIZE, Some(cache)).is_none());
     }
 
-    #[cfg(all(relays, not(wasm_browser)))]
+    #[cfg(all(gateways, not(wasm_browser)))]
     mod concurrent_updates {
         use super::*;
         use std::sync::mpsc;
@@ -359,7 +359,7 @@ mod tests {
             });
             let client = Client::builder()
                 .no_default_network()
-                .relays(&["http://localhost:6881"])
+                .gateways(&["http://localhost:6881"])
                 .unwrap()
                 .cache(cache.clone())
                 .build()

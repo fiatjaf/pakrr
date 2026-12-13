@@ -47,7 +47,7 @@ impl SignedPacketResponse {
 
         headers.insert(
             header::CONTENT_TYPE,
-            "application/pkarr.org/relays#payload".try_into()?,
+            "application/pakrr.org/gateways#payload".try_into()?,
         );
         headers.insert(
             header::CACHE_CONTROL,
@@ -84,7 +84,7 @@ impl IntoResponse for SignedPacketResponse {
         if self.not_modified {
             *response.status_mut() = StatusCode::NOT_MODIFIED;
         } else {
-            *response.body_mut() = self.signed_packet.to_relay_payload().into();
+            *response.body_mut() = self.signed_packet.to_gateway_payload().into();
         }
 
         response
@@ -117,7 +117,7 @@ mod tests {
     async fn out_of_range_dates_do_not_prevent_serving_the_packet() {
         let mut packet = signed_packet(Timestamp::from(u64::MAX));
         packet.set_last_seen(&Timestamp::from(u64::MAX));
-        let payload = packet.to_relay_payload();
+        let payload = packet.to_gateway_payload();
 
         let condition = "Fri, 31 Dec 9999 23:59:59 GMT".parse().unwrap();
         let response = SignedPacketResponse::new(packet, 30, Some(condition)).into_response();

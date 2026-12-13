@@ -13,18 +13,18 @@ use std::time::Instant;
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
 struct Cli {
-    /// Publish to DHT only, Relays only, or default to both.
+    /// Publish to DHT only, Gateways only, or default to both.
     #[arg(value_enum)]
     mode: Option<Mode>,
-    /// List of relays (only valid if mode is 'relays')
+    /// List of gateways (only valid if mode is 'gateways')
     #[arg(requires = "mode")]
-    relays: Option<Vec<String>>,
+    gateways: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, ValueEnum)]
 enum Mode {
     Dht,
-    Relays,
+    Gateways,
     Both,
 }
 
@@ -39,13 +39,13 @@ async fn main() -> anyhow::Result<()> {
     let mut builder = Client::builder();
     match cli.mode.unwrap_or(Mode::Both) {
         Mode::Dht => {
-            builder.no_relays();
+            builder.no_gateways();
         }
-        Mode::Relays => {
+        Mode::Gateways => {
             builder.no_dht();
 
-            if let Some(relays) = cli.relays {
-                builder.relays(&relays).unwrap();
+            if let Some(gateways) = cli.gateways {
+                builder.gateways(&gateways).unwrap();
             }
         }
         _ => {}

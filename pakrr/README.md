@@ -6,7 +6,7 @@ secp256k1 (BIP340 x-only) keys and the
 
 This crate turns secp256k1 (BIP340 x-only) public keys into sovereign domain names. It creates
 and verifies signed DNS packets, then publishes and resolves them through the
-[masterline DHT](https://github.com/fiatjaf/masterline), HTTP relays, or both.
+[masterline DHT](https://github.com/fiatjaf/masterline), HTTP gateways, or both.
 
 ## Installation
 
@@ -54,14 +54,14 @@ native targets, Pakrr also supports other executors through `async_compat`.
 
 | Use case | Command |
 |----------|---------|
-| Native application using DHT and relays | `cargo add pakrr` |
+| Native application using DHT and gateways | `cargo add pakrr` |
 | DHT only | `cargo add pakrr --no-default-features --features dht` |
-| Relay only or browser/WASM | `cargo add pakrr --no-default-features --features relays` |
+| Gateway only or browser/WASM | `cargo add pakrr --no-default-features --features gateways` |
 | Sign and verify packets without networking | `cargo add pakrr --no-default-features --features signed_packet` |
 | Key generation and parsing only | `cargo add pakrr --no-default-features` |
 
-The default `full-client` feature enables both DHT and relay support. Browsers
-cannot access the UDP DHT directly and must use `relays`; WASI is not supported.
+The default `full-client` feature enables both DHT and gateway support. Browsers
+cannot access the UDP DHT directly and must use `gateways`; WASI is not supported.
 Optional features also provide persistent LMDB caching, endpoint discovery,
 and reqwest integration. See the
 [feature reference](https://github.com/fiatjaf/pakrr/blob/main/docs/features.md)

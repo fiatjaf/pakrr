@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       prerelease: ${{ steps.versions.outputs.prerelease }}
-      relay_version: ${{ steps.versions.outputs.relay_version }}
+      gateway_version: ${{ steps.versions.outputs.gateway_version }}
       npm_version: ${{ steps.versions.outputs.npm_version }}
     steps:
       - uses: actions/checkout@v7
@@ -34,7 +34,7 @@ jobs:
           fi
 
           PAKRR_VERSION=$(cargo pkgid -p pakrr | sed 's/.*#//;s/.*@//')
-          RELAY_VERSION=$(cargo pkgid -p pakrr-relay | sed 's/.*#//;s/.*@//')
+          GATEWAY_VERSION=$(cargo pkgid -p pakrr-gateway | sed 's/.*#//;s/.*@//')
           if [[ "$PAKRR_VERSION" != "$VERSION" ]]; then
             echo "::error::Tag version $VERSION does not match pakrr $PAKRR_VERSION"
             exit 1
@@ -47,7 +47,7 @@ jobs:
           fi
 
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
-          echo "relay_version=$RELAY_VERSION" >> "$GITHUB_OUTPUT"
+          echo "gateway_version=$GATEWAY_VERSION" >> "$GITHUB_OUTPUT"
           echo "npm_version=$PAKRR_VERSION" >> "$GITHUB_OUTPUT"
 
   build-artifacts:
@@ -72,11 +72,11 @@ jobs:
       - name: Install cross
         run: cargo install cross --locked --git https://github.com/cross-rs/cross --rev 51f46f296253d8122c927c5bb933e3c4f27cc317
       - name: Build artifacts
-        run: .scripts/build-relay-artifacts.sh
+        run: .scripts/build-gateway-artifacts.sh
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: pakrr-relay-release-artifacts
+          name: pakrr-gateway-release-artifacts
           path: target/github-release/*.tar.gz
           if-no-files-found: error
 
@@ -101,19 +101,19 @@ jobs:
       - name: Add package versions to release notes
         env:
           CHANGELOG: ${{ steps.changelog.outputs.changes }}
-          RELAY_VERSION: ${{ needs.validate.outputs.relay_version }}
+          GATEWAY_VERSION: ${{ needs.validate.outputs.gateway_version }}
           NPM_VERSION: ${{ needs.validate.outputs.npm_version }}
         run: |
           {
             printf '## Package versions\n\n'
             printf -- '- pakrr: %s\n' "${GITHUB_REF_NAME#v}"
-            printf -- '- pakrr-relay: %s\n' "$RELAY_VERSION"
-            printf -- '- @synonymdev/pkarr: %s\n\n' "$NPM_VERSION"
+            printf -- '- pakrr-gateway: %s\n' "$GATEWAY_VERSION"
+            printf -- '- @synonymdev/pakrr: %s\n\n' "$NPM_VERSION"
             printf '%s\n' "$CHANGELOG"
           } > release-notes.md
       - uses: actions/download-artifact@v8
         with:
-          name: pakrr-relay-release-artifacts
+          name: pakrr-gateway-release-artifacts
           path: artifacts
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
@@ -139,8 +139,8 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
-  publish-relay:
-    name: Publish pakrr-relay to crates.io
+  publish-gateway:
+    name: Publish pakrr-gateway to crates.io
     needs: publish-pakrr
     runs-on: ubuntu-latest
     permissions:
@@ -151,8 +151,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
-      - name: Publish pakrr-relay
-        run: cargo publish -p pakrr-relay --locked
+      - name: Publish pakrr-gateway
+        run: cargo publish -p pakrr-gateway --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 

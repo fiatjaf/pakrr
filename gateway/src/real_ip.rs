@@ -33,7 +33,7 @@ impl KeyExtractor for RealIpKeyExtractor {
     }
 }
 
-/// Runtime policy prepared before opening relay resources.
+/// Runtime policy prepared before opening gateway resources.
 pub(crate) enum ClientIdentity {
     Direct,
     HttpHeader {

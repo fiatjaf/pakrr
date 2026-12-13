@@ -5,12 +5,12 @@ use super::error::{publish_error, resolve_error, ClientError};
 use super::*;
 use std::sync::LazyLock;
 
-// Pre-parsed default relays for better performance
-// Fails fast if any default relay URL is invalid
-static PARSED_DEFAULT_RELAYS: LazyLock<Vec<url::Url>> = LazyLock::new(|| {
-    pakrr::DEFAULT_RELAYS
+// Pre-parsed default gateways for better performance
+// Fails fast if any default gateway URL is invalid
+static PARSED_DEFAULT_GATEWAYS: LazyLock<Vec<url::Url>> = LazyLock::new(|| {
+    pakrr::DEFAULT_GATEWAYS
         .iter()
-        .map(|&url_str| url::Url::parse(url_str).expect("valid default relays urls"))
+        .map(|&url_str| url::Url::parse(url_str).expect("valid default gateways urls"))
         .collect()
 });
 
@@ -18,7 +18,7 @@ static PARSED_DEFAULT_RELAYS: LazyLock<Vec<url::Url>> = LazyLock::new(|| {
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResolvePolicy {
-    /// Return only a locally cached or relay-cached packet, even if expired.
+    /// Return only a locally cached or gateway-cached packet, even if expired.
     CacheOnly,
     /// Return a fresh cached packet or query the network for a fresh result.
     CacheFirst,
@@ -45,31 +45,31 @@ pub struct Client {
 
 #[wasm_bindgen]
 impl Client {
-    /// Create a new client with relay endpoints
+    /// Create a new client with gateway endpoints
     ///
     /// # Arguments
-    /// * `relays` - Optional array of relay URLs as strings. If not provided, default relays will be used
-    /// * `timeout_ms` - Controls the network timeouts for relay responses (optional, defaults to 30000 ms, min: 1000, max: 300000)
+    /// * `gateways` - Optional array of gateway URLs as strings. If not provided, default gateways will be used
+    /// * `timeout_ms` - Controls the network timeouts for gateway responses (optional, defaults to 30000 ms, min: 1000, max: 300000)
     #[wasm_bindgen(constructor)]
-    pub fn new(relays: Option<Array>, timeout_ms: Option<u32>) -> Result<Client, JsValue> {
+    pub fn new(gateways: Option<Array>, timeout_ms: Option<u32>) -> Result<Client, JsValue> {
         console_error_panic_hook::set_once();
 
         let timeout = Self::validate_and_create_timeout(timeout_ms)?;
 
-        let relay_urls = Self::parse_relay_urls(relays)?;
+        let gateway_urls = Self::parse_gateway_urls(gateways)?;
         let client = pakrr::Client::builder()
-            .relays(&relay_urls)
+            .gateways(&gateway_urls)
             .map_err(|e| {
-                ClientError::ConfigurationError(format!("Invalid relay configuration: {e}"))
+                ClientError::ConfigurationError(format!("Invalid gateway configuration: {e}"))
             })?
-            .relay_request_timeout(timeout)
+            .gateway_request_timeout(timeout)
             .build()
             .map_err(|e| ClientError::ConfigurationError(format!("Failed to build client: {e}")))?;
 
         Ok(Client { client, timeout })
     }
 
-    /// Publish a signed packet to relays
+    /// Publish a signed packet to gateways
     ///
     /// # Arguments
     /// * `signed_packet` - The signed packet to publish
@@ -113,14 +113,14 @@ impl Client {
         }
     }
 
-    /// Get default relay URLs as JavaScript array
-    #[wasm_bindgen(js_name = "defaultRelays")]
-    pub fn default_relays() -> Array {
-        let relays = Array::new();
-        for relay in PARSED_DEFAULT_RELAYS.iter() {
-            relays.push(&JsValue::from_str(relay.as_str()));
+    /// Get default gateway URLs as JavaScript array
+    #[wasm_bindgen(js_name = "defaultGateways")]
+    pub fn default_gateways() -> Array {
+        let gateways = Array::new();
+        for gateway in PARSED_DEFAULT_GATEWAYS.iter() {
+            gateways.push(&JsValue::from_str(gateway.as_str()));
         }
-        relays
+        gateways
     }
 
     /// Get the configured timeout in milliseconds
@@ -151,55 +151,55 @@ impl Client {
         Ok(std::time::Duration::from_millis(timeout_ms as u64))
     }
 
-    /// Parse and validate relay URLs
-    fn parse_relay_urls(relays: Option<Array>) -> Result<Vec<url::Url>, JsValue> {
-        let relay_urls: Result<Vec<url::Url>, ClientError> = if let Some(relays) = relays {
-            // Validate that we have at least one relay
-            if relays.length() == 0 {
+    /// Parse and validate gateway URLs
+    fn parse_gateway_urls(gateways: Option<Array>) -> Result<Vec<url::Url>, JsValue> {
+        let gateway_urls: Result<Vec<url::Url>, ClientError> = if let Some(gateways) = gateways {
+            // Validate that we have at least one gateway
+            if gateways.length() == 0 {
                 return Err(ClientError::ConfigurationError(
-                    "At least one relay URL is required".to_string(),
+                    "At least one gateway URL is required".to_string(),
                 )
                 .into());
             }
 
-            relays
+            gateways
                 .iter()
                 .enumerate()
                 .map(|(index, val)| {
                     let url_str = val
                         .as_string()
                         .ok_or_else(|| ClientError::ValidationError {
-                            context: format!("relay URL at index {index}"),
-                            message: "Relay URL must be a string".to_string(),
+                            context: format!("gateway URL at index {index}"),
+                            message: "Gateway URL must be a string".to_string(),
                         })?;
 
                     if url_str.trim().is_empty() {
                         return Err(ClientError::ValidationError {
-                            context: format!("relay URL at index {index}"),
-                            message: "Relay URL cannot be empty".to_string(),
+                            context: format!("gateway URL at index {index}"),
+                            message: "Gateway URL cannot be empty".to_string(),
                         });
                     }
 
                     url::Url::parse(&url_str).map_err(|e| ClientError::ParseError {
-                        input_type: format!("relay URL at index {index}"),
+                        input_type: format!("gateway URL at index {index}"),
                         message: e.to_string(),
                     })
                 })
                 .collect()
         } else {
-            // Use pre-parsed default relays
-            Ok(PARSED_DEFAULT_RELAYS.clone())
+            // Use pre-parsed default gateways
+            Ok(PARSED_DEFAULT_GATEWAYS.clone())
         };
 
-        let relay_urls = relay_urls?;
+        let gateway_urls = gateway_urls?;
 
-        if relay_urls.is_empty() {
+        if gateway_urls.is_empty() {
             return Err(
-                ClientError::ConfigurationError("No valid relay URLs found".to_string()).into(),
+                ClientError::ConfigurationError("No valid gateway URLs found".to_string()).into(),
             );
         }
 
-        Ok(relay_urls)
+        Ok(gateway_urls)
     }
 
     /// Parse and validate public key string

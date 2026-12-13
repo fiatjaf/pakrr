@@ -10,12 +10,12 @@ repository. All packages follow [Semantic Versioning][semver].
 | Package              | Location                     | Registry   |
 | -------------------- | ---------------------------- | ---------- |
 | `pakrr`              | `pakrr/Cargo.toml`          | crates.io  |
-| `pakrr-relay`        | `relay/Cargo.toml`          | crates.io  |
-| `@synonymdev/pkarr`  | `bindings/js/pkg/package.json` | npm     |
+| `pakrr-gateway`        | `gateway/Cargo.toml`          | crates.io  |
+| `@synonymdev/pakrr`  | `bindings/js/pkg/package.json` | npm     |
 
 `pakrr` is the primary crate. A single GitHub release publishes all three
 packages. The npm package uses the same version as `pakrr`, while
-`pakrr-relay` is versioned independently. A major relay release can ship
+`pakrr-gateway` is versioned independently. A major gateway release can ship
 alongside a patch release of `pakrr`.
 
 ## Semantic Versioning
@@ -33,7 +33,7 @@ allowed for early testing on npm or crates.io.
 
 1. **`pakrr/Cargo.toml`** -- bump `version`. The GitHub tag must match this
    version.
-2. **`relay/Cargo.toml`** -- bump its independent `version` and update its
+2. **`gateway/Cargo.toml`** -- bump its independent `version` and update its
    `pakrr` dependency requirement to the new `pakrr` version.
 3. **`bindings/js/pkg/package.json`** -- set `version` to the new `pakrr`
    version.
@@ -54,7 +54,7 @@ packages correctly **before** opening the PR.
 ```sh
 # Rust crates
 cargo publish -p pakrr --dry-run
-cargo publish -p pakrr-relay --dry-run
+cargo publish -p pakrr-gateway --dry-run
 
 # JS bindings
 cd bindings/js/pkg && npm run build
@@ -82,7 +82,7 @@ Get the PR reviewed and merge it into `main`.
 
 Create the release on the GitHub website -- this also creates the git tag in
 one step. The tag matches the `pakrr` and npm versions. For example, `v8.0.2`
-can publish `pakrr` 8.0.2, `pakrr-relay` 3.0.0, and `@synonymdev/pkarr` 8.0.2.
+can publish `pakrr` 8.0.2, `pakrr-gateway` 3.0.0, and `@synonymdev/pakrr` 8.0.2.
 
 1. Go to **Releases > Draft a new release**.
 2. Click **Choose a tag**, type `v8.0.2`, and select
@@ -94,34 +94,34 @@ can publish `pakrr` 8.0.2, `pakrr-relay` 3.0.0, and `@synonymdev/pkarr` 8.0.2.
 
 There is no changelog file; the GitHub release is the canonical
 record of what changed. Publishing a `v*` tag triggers the release workflow,
-which validates the tag, publishes all three packages, and attaches relay
+which validates the tag, publishes all three packages, and attaches gateway
 binary archives for Linux amd64/arm64, Windows amd64, and macOS amd64/arm64
 to the GitHub release. The release notes list each package version.
 
 ### 5. Publish packages
 
-The release workflow publishes `pakrr` before `pakrr-relay` so the relay's
+The release workflow publishes `pakrr` before `pakrr-gateway` so the gateway's
 dependency is available on crates.io. It also builds and publishes the npm
 package with provenance. Stable npm versions use the `latest` dist-tag;
-prereleases use `next`. The relay Docker image uses the GitHub release tag; the
-release notes identify the relay crate version.
+prereleases use `next`. The gateway Docker image uses the GitHub release tag; the
+release notes identify the gateway crate version.
 
 Before the first automated release, configure trusted publishing for the `pakrr`
-and `pakrr-relay` crates on crates.io and for `@synonymdev/pkarr` on npm. Each
+and `pakrr-gateway` crates on crates.io and for `@synonymdev/pakrr` on npm. Each
 publisher must trust `.github/workflows/release.yml` in this repository.
 
 The macOS builds use the private GHCR images listed in `Cross.toml`, shared
 with `pubky-homeserver`. Grant `fiatjaf/pakrr` Actions access to both packages
 in their GitHub package settings. For local builds, authenticate to `ghcr.io`
 with an account that can pull these images before running
-`.scripts/build-relay-artifacts.sh`.
+`.scripts/build-gateway-artifacts.sh`.
 
 ## Checklist
 
 ```
 [ ] Version bumped in pakrr/Cargo.toml
-[ ] Version bumped in relay/Cargo.toml
-[ ] Relay's pakrr dependency requirement updated to the new pakrr version
+[ ] Version bumped in gateway/Cargo.toml
+[ ] Gateway's pakrr dependency requirement updated to the new pakrr version
 [ ] bindings/js/pkg/package.json version matches pakrr
 [ ] Cargo.lock updated (cargo check)
 [ ] Dry run passed (cargo publish --dry-run, npm build)
@@ -129,6 +129,6 @@ with an account that can pull these images before running
 [ ] GitHub release created (tag + release notes)
 [ ] Release workflow published both crates to crates.io
 [ ] Release workflow published the npm package
-[ ] Relay binary archives attached to the GitHub release
-[ ] Relay Docker image published with the GitHub release tag
+[ ] Gateway binary archives attached to the GitHub release
+[ ] Gateway Docker image published with the GitHub release tag
 ```

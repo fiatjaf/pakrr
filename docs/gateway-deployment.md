@@ -1,6 +1,6 @@
-# Relay client addresses and rate limits
+# Gateway client addresses and rate limits
 
-The relay's `http.client_identity` setting determines which client IP is used
+The gateway's `http.client_identity` setting determines which client IP is used
 for HTTP request limits and user-initiated DHT operation limits. Incoming DHT
 traffic continues to use the DHT peer's address.
 
@@ -10,23 +10,23 @@ limits.
 
 ## Filter incoming DHT requests
 
-If you embed the relay in a Rust application, you can set
-`DhtConfig::request_filter` through `RelayBuilder::dht`. When rate limiting
-is enabled, the relay checks this filter first. Only requests the filter
+If you embed the gateway in a Rust application, you can set
+`DhtConfig::request_filter` through `GatewayBuilder::dht`. When rate limiting
+is enabled, the gateway checks this filter first. Only requests the filter
 allows count against the peer IP's `dht_quota`.
 
-## Test relay addresses
+## Test gateway addresses
 
-`Relay::run_test` is available by default. It binds HTTP to `127.0.0.1` on
-an ephemeral port. Use `relay.relay_address()` to get the assigned address.
+`Gateway::run_test` is available by default. It binds HTTP to `127.0.0.1` on
+an ephemeral port. Use `gateway.gateway_address()` to get the assigned address.
 
-Enable the `testnet` Cargo feature on `pakrr-relay` to use the `--testnet`
-CLI option or `Relay::run_testnet`. Both serve HTTP at `127.0.0.1:15411`.
+Enable the `testnet` Cargo feature on `pakrr-gateway` to use the `--testnet`
+CLI option or `Gateway::run_testnet`. Both serve HTTP at `127.0.0.1:15411`.
 
 ## Configure a trusted proxy
 
 To preserve individual client IPs, configure your proxy to overwrite a header
-with the client's IP address. In your relay configuration file, remove any
+with the client's IP address. In your gateway configuration file, remove any
 existing `client_identity` inline setting from `[http]`. Add this table after
 the other `[http]` settings:
 
@@ -57,8 +57,8 @@ For Cloudflare Tunnel, set `header = "CF-Connecting-IP"` and trust only the
 local connector's TCP source address. Health checks must also connect from a
 trusted address and supply the configured header in this mode.
 
-Restart the relay after changing its configuration. See the
-[example configuration](../relay/src/config.example.toml) for all settings.
+Restart the gateway after changing its configuration. See the
+[example configuration](../gateway/src/config.example.toml) for all settings.
 
 ## Migrate from `behind_proxy`
 
@@ -71,5 +71,5 @@ which client IP is used.
   above. Ensure your proxy overwrites the selected header with one client IP.
 
 For Rust callers, remove `behind_proxy` from `RateLimiterConfig` and use
-`RelayBuilder::client_identity` with `ClientIdentityConfig::HttpHeader` to
+`GatewayBuilder::client_identity` with `ClientIdentityConfig::HttpHeader` to
 configure header mode. Omitting the builder setting keeps direct mode.

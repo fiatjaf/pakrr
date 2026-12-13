@@ -13,10 +13,10 @@ use serde::{Deserialize, Serialize};
 /// by sequence number, but are not stored in the packet cache.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResolvePolicy {
-    /// Return only a locally cached or relay-cached packet, even if expired.
+    /// Return only a locally cached or gateway-cached packet, even if expired.
     ///
     /// This is guaranteed to be fast and does not touch DHT nodes.
-    /// Relay results populate the local cache. Useful for republishing.
+    /// Gateway results populate the local cache. Useful for republishing.
     CacheOnly,
 
     /// Resolve with the fastest fresh answer without going backward.

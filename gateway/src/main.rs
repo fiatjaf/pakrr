@@ -3,7 +3,7 @@ use clap::Parser;
 use std::path::PathBuf;
 use tracing::info;
 
-use pakrr_relay::Relay;
+use pakrr_gateway::Gateway;
 
 #[derive(Parser, Debug)]
 #[command(version)]
@@ -16,7 +16,7 @@ struct Cli {
     #[clap(short, long)]
     tracing_env_filter: Option<String>,
 
-    /// Run a Pakrr relay on a local testnet (port 15411).
+    /// Run a Pakrr gateway on a local testnet (port 15411).
     #[cfg(feature = "testnet")]
     #[clap(long)]
     testnet: bool,
@@ -29,28 +29,28 @@ async fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             args.tracing_env_filter
-                .unwrap_or("pakrr_relay=info,tower_http=debug".to_string()),
+                .unwrap_or("pakrr_gateway=info,tower_http=debug".to_string()),
         )
         .init();
 
-    let relay = unsafe {
+    let gateway = unsafe {
         #[cfg(feature = "testnet")]
         {
             if args.testnet {
-                Relay::run_testnet().await?
+                Gateway::run_testnet().await?
             } else if let Some(config_path) = args.config {
-                Relay::run_with_config_file(config_path).await?
+                Gateway::run_with_config_file(config_path).await?
             } else {
-                Relay::builder().run().await?
+                Gateway::builder().run().await?
             }
         }
 
         #[cfg(not(feature = "testnet"))]
         {
             if let Some(config_path) = args.config {
-                Relay::run_with_config_file(config_path).await?
+                Gateway::run_with_config_file(config_path).await?
             } else {
-                Relay::builder().run().await?
+                Gateway::builder().run().await?
             }
         }
     };
@@ -59,7 +59,7 @@ async fn main() -> Result<()> {
 
     info!("shutdown");
 
-    relay.shutdown();
+    gateway.shutdown();
 
     Ok(())
 }

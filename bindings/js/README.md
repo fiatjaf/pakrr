@@ -8,8 +8,8 @@ Wasm-pack wrap of the [Pakrr](https://github.com/fiatjaf/pakrr) client.
 
 ## How To Build/Test the NPM Package
 
-1. Create a binary to run a testnet mainline DHT and Pakrr relay. Go to the root
-   folder and run `cargo build -p pakrr-relay --features testnet`
+1. Create a binary to run a testnet mainline DHT and Pakrr gateway. Go to the root
+   folder and run `cargo build -p pakrr-gateway --features testnet`
 2. Go to `bindings/js/pkg`
 3. Run `npm run build`
 5. Run tests with `npm run test`

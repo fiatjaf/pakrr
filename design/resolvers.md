@@ -1,7 +1,7 @@
 # Resolvers
 
 > [!WARNING]  
-> Deprecated: it is advised to combine a DHT client with an HTTP client to use [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) instead.
+> Deprecated: it is advised to combine a DHT client with an HTTP client to use [Gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md) instead.
 
 Resolvers are a special kind of DHT nodes. Like to bootstrapping nodes they are well-known and long running. Unlike normal DHT nodes though, Resolvers act more like DNS resolvers.
 
@@ -27,6 +27,6 @@ Resolvers then offer the network more reliable, more generous storage and uptime
 
 Resolvers should not negatively impact the censorship resistance of Pakrr since they are only used in parallel with the DHT, not instead of it. 
 
-## Relation to relays
+## Relation to gateways
 
-Organizations that elect to run a Resolver, may choose to expose the same node and its cache over HTTP using the [Relays](./relays.md) `GET` endpoint.
+Organizations that elect to run a Resolver, may choose to expose the same node and its cache over HTTP using the [Gateways](./gateways.md) `GET` endpoint.

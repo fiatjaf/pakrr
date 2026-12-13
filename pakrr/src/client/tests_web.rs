@@ -18,10 +18,10 @@ async fn publish_resolve() {
         .sign(&keypair)
         .unwrap();
 
-    let relays = vec![Url::parse("http://localhost:15411").unwrap()];
+    let gateways = vec![Url::parse("http://localhost:15411").unwrap()];
 
-    let a = Client::builder().relays(&relays).unwrap().build().unwrap();
-    let b = Client::builder().relays(&relays).unwrap().build().unwrap();
+    let a = Client::builder().gateways(&gateways).unwrap().build().unwrap();
+    let b = Client::builder().gateways(&gateways).unwrap().build().unwrap();
 
     a.publish(&signed_packet).await.unwrap();
 
@@ -37,9 +37,9 @@ async fn publish_resolve() {
 async fn not_found() {
     let keypair = Keypair::random();
 
-    let relays = vec![Url::parse("http://localhost:15411").unwrap()];
+    let gateways = vec![Url::parse("http://localhost:15411").unwrap()];
 
-    let client = Client::builder().relays(&relays).unwrap().build().unwrap();
+    let client = Client::builder().gateways(&gateways).unwrap().build().unwrap();
 
     let resolved = client
         .resolve(&keypair.public_key(), ResolvePolicy::CacheFirst)
@@ -53,10 +53,10 @@ async fn not_found() {
 async fn return_expired_packet_fallback() {
     let keypair = Keypair::random();
 
-    let relays = vec![Url::parse("http://localhost:15411").unwrap()];
+    let gateways = vec![Url::parse("http://localhost:15411").unwrap()];
 
     let client = Client::builder()
-        .relays(&relays)
+        .gateways(&gateways)
         .unwrap()
         .maximum_ttl(0)
         .build()
@@ -91,11 +91,11 @@ async fn from_disk_cache() {
         .sign(&keypair)
         .unwrap();
 
-    let relays = vec![Url::parse("http://localhost:15411").unwrap()];
+    let gateways = vec![Url::parse("http://localhost:15411").unwrap()];
 
-    let a = Client::builder().relays(&relays).unwrap().build().unwrap();
+    let a = Client::builder().gateways(&gateways).unwrap().build().unwrap();
     let b = Client::builder()
-        .relays(&relays)
+        .gateways(&gateways)
         .unwrap()
         // Always invalidate cache.
         .maximum_ttl(0)
@@ -128,11 +128,11 @@ async fn not_modified() {
         .sign(&keypair)
         .unwrap();
 
-    let relays = vec![Url::parse("http://localhost:15411").unwrap()];
+    let gateways = vec![Url::parse("http://localhost:15411").unwrap()];
 
-    let a = Client::builder().relays(&relays).unwrap().build().unwrap();
+    let a = Client::builder().gateways(&gateways).unwrap().build().unwrap();
     let b = Client::builder()
-        .relays(&relays)
+        .gateways(&gateways)
         .unwrap()
         // Always invalidate cache.
         .maximum_ttl(0)

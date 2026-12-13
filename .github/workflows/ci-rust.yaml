@@ -74,7 +74,7 @@ jobs:
       - name: Check all features
         run: cargo check --workspace --all-features
 
-      - name: Compile PAKRR and relay without Cargo manifests
+      - name: Compile PAKRR and gateway without Cargo manifests
         run: scripts/test-without-cargo-manifest.sh
 
   test:

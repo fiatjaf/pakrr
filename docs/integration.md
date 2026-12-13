@@ -13,28 +13,28 @@ Use `Client::builder()` to customize the client for your environment.
 ```rust
 use pakrr::Client;
 
-// Default: both DHT and relays enabled
+// Default: both DHT and gateways enabled
 let client = Client::builder().build()?;
 
-// DHT only (no relay fallback)
+// DHT only (no gateway fallback)
 let client = Client::builder()
-    .no_relays()
+    .no_gateways()
     .build()?;
 
-// Relays only (required for WASM, optional for firewall-restricted environments)
+// Gateways only (required for WASM, optional for firewall-restricted environments)
 let client = Client::builder()
     .no_dht()
     .build()?;
 
-// Custom relays
+// Custom gateways
 let client = Client::builder()
-    .relays(&["https://pkarr.pubky.app", "https://my-relay.example.com"])?
+    .gateways(&["https://pakrr.pubky.app", "https://my-gateway.example.com"])?
     .build()?;
 
-// Start without either default backend, then enable only your relays
+// Start without either default backend, then enable only your gateways
 let client = Client::builder()
     .no_default_network()
-    .relays(&["https://my-relay.example.com"])?
+    .gateways(&["https://my-gateway.example.com"])?
     .build()?;
 
 // Custom DHT bootstrap nodes
@@ -45,7 +45,7 @@ let client = Client::builder()
 // Extend defaults with additional nodes
 let client = Client::builder()
     .extra_bootstrap(&["cantillon.fiatjaf.com:6881"])
-    .extra_relays(&["https://my-relay.example.com"])?
+    .extra_gateways(&["https://my-gateway.example.com"])?
     .build()?;
 ```
 
@@ -141,26 +141,26 @@ use std::time::Duration;
 
 let client = Client::builder()
     .dht_request_timeout(Duration::from_secs(2))
-    .relay_request_timeout(Duration::from_secs(5))
+    .gateway_request_timeout(Duration::from_secs(5))
     .build()?;
 ```
 
-DHT peer requests default to 2 seconds. Relay HTTP requests default to 5 seconds
-to allow time for the relay's DHT lookup and HTTP transport. The DHT timeout
+DHT peer requests default to 2 seconds. Gateway HTTP requests default to 5 seconds
+to allow time for the gateway's DHT lookup and HTTP transport. The DHT timeout
 applies to each peer request, rather than the entire DHT operation.
 
 `DEFAULT_REQUEST_TIMEOUT` is deprecated. Use `DEFAULT_DHT_REQUEST_TIMEOUT`
-for DHT peer requests or `DEFAULT_RELAY_REQUEST_TIMEOUT` for relay HTTP
-requests. The legacy constant remains available and equals the relay default.
+for DHT peer requests or `DEFAULT_GATEWAY_REQUEST_TIMEOUT` for gateway HTTP
+requests. The legacy constant remains available and equals the gateway default.
 
 The `request_timeout` builder method is also deprecated. Use
-`dht_request_timeout` and `relay_request_timeout` to configure the backends
+`dht_request_timeout` and `gateway_request_timeout` to configure the backends
 separately. To preserve a shared custom timeout, call both setters with the
 same duration. The legacy method remains available and sets both timeouts;
 later setters take precedence for the backend they configure.
 
-A custom `reqwest::Client` can configure relay HTTP behavior such as proxies or
-default headers, while Pakrr applies `relay_request_timeout` to each request:
+A custom `reqwest::Client` can configure gateway HTTP behavior such as proxies or
+default headers, while Pakrr applies `gateway_request_timeout` to each request:
 
 ```rust
 use pakrr::Client;
@@ -173,7 +173,7 @@ let http_client = reqwest::Client::builder()
 let client = Client::builder()
     .no_dht()
     .reqwest_client(http_client)
-    .relay_request_timeout(Duration::from_secs(5))
+    .gateway_request_timeout(Duration::from_secs(5))
     .build()?;
 ```
 
@@ -220,13 +220,13 @@ async-std, smol, or any other executor.
 
 ```toml
 [dependencies]
-pakrr = { version = "7", default-features = false, features = ["relays"] }
+pakrr = { version = "7", default-features = false, features = ["gateways"] }
 ```
 
 ### Constraints
 
-- **DHT unavailable**: Browsers cannot open UDP sockets. Only HTTP relays work.
-- **Uses Fetch API**: Relay requests use the browser's native fetch.
+- **DHT unavailable**: Browsers cannot open UDP sockets. Only HTTP gateways work.
+- **Uses Fetch API**: Gateway requests use the browser's native fetch.
 - **Not WASI compatible**: Only `wasm32-unknown-unknown` target is supported.
 
 ## Republishing Patterns
@@ -322,8 +322,8 @@ Use `ResolvePolicy::CacheFirst` for normal application lookups. It returns
 fresh cached packets, or queries the configured backends on a cache miss or
 expired cache entry. It does not fall back to expired local cache entries.
 
-Use `ResolvePolicy::CacheOnly` when a locally cached or relay-cached packet is
-acceptable even if it is expired. It may make an HTTP relay request after a
+Use `ResolvePolicy::CacheOnly` when a locally cached or gateway-cached packet is
+acceptable even if it is expired. It may make an HTTP gateway request after a
 local cache miss, but it never queries DHT nodes.
 
 Use `ResolvePolicy::NetworkOnly` when you need the most recent network state,
@@ -336,4 +336,4 @@ PAKRR packet and must not be interpreted as an unused key.
 
 - [API Documentation](https://docs.rs/pakrr/latest/pakrr/) - Complete API reference
 - [Examples](https://github.com/fiatjaf/pakrr/tree/main/pakrr/examples) - Working code samples
-- [Pakrr Relay](https://github.com/fiatjaf/pakrr/tree/main/relay) - Run your own relay
+- [Pakrr Gateway](https://github.com/fiatjaf/pakrr/tree/main/gateway) - Run your own gateway

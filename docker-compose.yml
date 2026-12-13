@@ -1,5 +1,5 @@
 services:
-  pakrr-relay:
+  pakrr-gateway:
     build: .
     
     # need both TCP and UDP
@@ -9,7 +9,7 @@ services:
     
     volumes:
       # config file
-      - ./relay/src/config.example.toml:/config.toml:ro
+      - ./gateway/src/config.example.toml:/config.toml:ro
       # pakrr cache location, must match [cache].path in config
       - pakrr-cache:/cache
 

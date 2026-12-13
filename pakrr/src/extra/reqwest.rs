@@ -1,4 +1,4 @@
-//! implementation of Reqwest [Resolve] using Pakrr's [Endpoints](https://github.com/fiatjaf/pakrr/blob/main/design/endpoints.md) and [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) spec.
+//! implementation of Reqwest [Resolve] using Pakrr's [Endpoints](https://github.com/fiatjaf/pakrr/blob/main/design/endpoints.md) and [Gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md) spec.
 //!
 
 use reqwest::dns::{Addrs, Resolve};

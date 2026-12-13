@@ -1,5 +1,5 @@
 {
-  "name": "@synonymdev/pkarr",
+  "name": "@synonymdev/pakrr",
   "description": "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over Mainline DHT",
   "version": "9.0.0",
   "license": "MIT",
@@ -24,10 +24,10 @@
     "prebuild": "node ../src/bin/sync-version.mjs",
     "build": "cargo run --bin bundle_pakrr_npm",
     "example": "node example.js",
-    "test": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pakrr-relay',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/all.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
+    "test": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pakrr-gateway',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/all.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
     "test:unit": "node test/unit.js",
     "test:svcb": "node test/svcb.js",
-    "test:integration": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pakrr-relay',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/integration.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
+    "test:integration": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pakrr-gateway',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/integration.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
     "test:edge-cases": "node test/edge-cases.js"
   },
   "keywords": [

@@ -14,9 +14,9 @@ async function runIntegrationTests() {
         // Test 1: Basic publish and resolve workflow
         //console.log('\t- Basic publish and resolve workflow');
         
-        const localRelays = ['http://127.0.0.1:15411'];
+        const localGateways = ['http://127.0.0.1:15411'];
         const timeoutMs = 10000; // 10 seconds
-        const client = new Client(localRelays, timeoutMs);
+        const client = new Client(localGateways, timeoutMs);
 
         const {builder, keypair} = newFixture();
         const publicKey = keypair.publicKey();
@@ -79,12 +79,12 @@ async function runIntegrationTests() {
             throw new Error(`Expected record types ${expectedTypes.join(',')}, got ${recordTypes.join(',')}`);
         }
         
-        // Test 3: Custom relay configuration
-        //console.log('\t- Custom relay configuration');
-        const customClient = new Client(localRelays, timeoutMs);
+        // Test 3: Custom gateway configuration
+        //console.log('\t- Custom gateway configuration');
+        const customClient = new Client(localGateways, timeoutMs);
         
         const {builder: builder3, keypair: keypair3} = newFixture();
-        builder3.addTxtRecord("_custom", "relay-test=true", 3600);
+        builder3.addTxtRecord("_custom", "gateway-test=true", 3600);
         const packet3 = builder3.buildAndSign(keypair3);
         
         await customClient.publish(packet3);

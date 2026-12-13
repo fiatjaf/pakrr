@@ -1,6 +1,6 @@
 [workspace]
 members = [
-  "pakrr", "relay", "bindings/js",
+  "pakrr", "gateway", "bindings/js",
 ]
 
 resolver = "3"

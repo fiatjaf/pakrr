@@ -4,7 +4,7 @@ use super::CacheContext;
 /// one variant.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::client) enum BackendResolvePolicy<'a> {
-    /// Resolve only from local or relay caches.
+    /// Resolve only from local or gateway caches.
     CacheOnly,
     /// Apply a cached packet floor and local TTL bounds to network responses.
     CacheFirst(CacheContext<'a>),

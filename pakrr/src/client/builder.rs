@@ -2,7 +2,7 @@
 use std::net::{SocketAddr, SocketAddrV4, ToSocketAddrs};
 use std::{sync::Arc, time::Duration};
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 use url::Url;
 
 #[cfg(dht)]
@@ -16,11 +16,11 @@ pub const DEFAULT_MAX_RECURSION_DEPTH: u8 = 7;
 
 /// Default timeout for an individual DHT peer request.
 pub const DEFAULT_DHT_REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
-/// Default timeout for a relay HTTP request, including its DHT lookup.
-pub const DEFAULT_RELAY_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
+/// Default timeout for a gateway HTTP request, including its DHT lookup.
+pub const DEFAULT_GATEWAY_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 /// Legacy timeout constant, retained for compatibility.
-#[deprecated(note = "use DEFAULT_DHT_REQUEST_TIMEOUT or DEFAULT_RELAY_REQUEST_TIMEOUT instead")]
-pub const DEFAULT_REQUEST_TIMEOUT: Duration = DEFAULT_RELAY_REQUEST_TIMEOUT;
+#[deprecated(note = "use DEFAULT_DHT_REQUEST_TIMEOUT or DEFAULT_GATEWAY_REQUEST_TIMEOUT instead")]
+pub const DEFAULT_REQUEST_TIMEOUT: Duration = DEFAULT_GATEWAY_REQUEST_TIMEOUT;
 
 /// Configuration used to build a [`Client`].
 #[derive(Clone)]
@@ -43,17 +43,17 @@ pub(crate) struct Config {
     #[cfg(dht)]
     pub dht: Option<DhtConfig>,
 
-    /// Pakrr [relay](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) URLs.
-    #[cfg(relays)]
-    pub relays: Option<Vec<Url>>,
-    /// Custom HTTP client used for relay requests.
-    #[cfg(relays)]
+    /// Pakrr [gateway](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md) URLs.
+    #[cfg(gateways)]
+    pub gateways: Option<Vec<Url>>,
+    /// Custom HTTP client used for gateway requests.
+    #[cfg(gateways)]
     pub reqwest_client: Option<reqwest::Client>,
 
     /// Timeout used when creating or recreating the DHT configuration.
     pub dht_request_timeout: Duration,
-    /// Timeout for each relay HTTP request.
-    pub relay_request_timeout: Duration,
+    /// Timeout for each gateway HTTP request.
+    pub gateway_request_timeout: Duration,
 
     #[cfg(feature = "endpoints")]
     pub max_recursion_depth: u8,
@@ -70,20 +70,20 @@ impl Default for Config {
             #[cfg(dht)]
             dht: Some(make_dht_config(DEFAULT_DHT_REQUEST_TIMEOUT)),
 
-            #[cfg(relays)]
-            relays: Some(
-                crate::DEFAULT_RELAYS
+            #[cfg(gateways)]
+            gateways: Some(
+                crate::DEFAULT_GATEWAYS
                     .iter()
                     .map(|s| {
-                        Url::parse(s).expect("DEFAULT_RELAYS should be parsed to Url successfully.")
+                        Url::parse(s).expect("DEFAULT_GATEWAYS should be parsed to Url successfully.")
                     })
                     .collect(),
             ),
-            #[cfg(relays)]
+            #[cfg(gateways)]
             reqwest_client: None,
 
             dht_request_timeout: DEFAULT_DHT_REQUEST_TIMEOUT,
-            relay_request_timeout: DEFAULT_RELAY_REQUEST_TIMEOUT,
+            gateway_request_timeout: DEFAULT_GATEWAY_REQUEST_TIMEOUT,
 
             #[cfg(feature = "endpoints")]
             max_recursion_depth: DEFAULT_MAX_RECURSION_DEPTH,
@@ -103,19 +103,19 @@ impl std::fmt::Debug for Config {
         #[cfg(dht)]
         debug_struct.field("dht", &self.dht);
         #[cfg(dht)]
-        #[cfg(relays)]
+        #[cfg(gateways)]
         debug_struct.field(
-            "relays",
+            "gateways",
             &self
-                .relays
+                .gateways
                 .as_ref()
                 .map(|urls| urls.iter().map(|url| url.as_str()).collect::<Vec<_>>()),
         );
-        #[cfg(relays)]
+        #[cfg(gateways)]
         debug_struct.field("reqwest_client", &self.reqwest_client);
 
         debug_struct.field("dht_request_timeout", &self.dht_request_timeout);
-        debug_struct.field("relay_request_timeout", &self.relay_request_timeout);
+        debug_struct.field("gateway_request_timeout", &self.gateway_request_timeout);
 
         debug_struct.finish()
     }
@@ -127,20 +127,20 @@ pub struct ClientBuilder(Config);
 
 impl ClientBuilder {
     /// Similar to a crate's `--no-default-features` option, this method removes the
-    /// default [`Self::bootstrap`] and [`Self::relays`], effectively disabling both
-    /// the DHT and [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
+    /// default [`Self::bootstrap`] and [`Self::gateways`], effectively disabling both
+    /// the DHT and [gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
     ///
-    /// Use [`Self::relays`] to configure custom relays.
+    /// Use [`Self::gateways`] to configure custom gateways.
     ///
     /// Similarly, use [`Self::bootstrap`] or [`Self::dht`] to configure the DHT.
     pub fn no_default_network(&mut self) -> &mut Self {
         self.no_dht();
-        self.no_relays();
+        self.no_gateways();
 
         self
     }
 
-    /// Disable the DHT and use relays only.
+    /// Disable the DHT and use gateways only.
     pub fn no_dht(&mut self) -> &mut Self {
         #[cfg(dht)]
         {
@@ -195,51 +195,51 @@ impl ClientBuilder {
         self
     }
 
-    /// Disable relays and use only the DHT.
-    pub fn no_relays(&mut self) -> &mut Self {
-        #[cfg(feature = "relays")]
+    /// Disable gateways and use only the DHT.
+    pub fn no_gateways(&mut self) -> &mut Self {
+        #[cfg(feature = "gateways")]
         {
-            self.0.relays = None;
+            self.0.gateways = None;
         }
 
         self
     }
 
-    /// Set a custom set of [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
+    /// Set a custom set of [gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
     ///
-    /// If you want to disable relays, use [`Self::no_relays`] instead.
+    /// If you want to disable gateways, use [`Self::no_gateways`] instead.
     ///
     /// # Errors
     ///
-    /// Returns [`InvalidRelayUrl`] if a relay URL cannot be parsed or does not use
+    /// Returns [`InvalidGatewayUrl`] if a gateway URL cannot be parsed or does not use
     /// the `http` or `https` scheme.
-    #[cfg(feature = "relays")]
-    pub fn relays<T: reqwest::IntoUrl + Clone>(
+    #[cfg(feature = "gateways")]
+    pub fn gateways<T: reqwest::IntoUrl + Clone>(
         &mut self,
-        relays: &[T],
-    ) -> Result<&mut Self, InvalidRelayUrl> {
-        self.0.relays = Some(into_urls(relays)?);
+        gateways: &[T],
+    ) -> Result<&mut Self, InvalidGatewayUrl> {
+        self.0.gateways = Some(into_urls(gateways)?);
 
         Ok(self)
     }
 
-    #[cfg(feature = "relays")]
-    /// Extend the current [`Self::relays`] with extra relays.
+    #[cfg(feature = "gateways")]
+    /// Extend the current [`Self::gateways`] with extra gateways.
     ///
-    /// If you want to replace the configured relays, use [`Self::relays`] instead.
+    /// If you want to replace the configured gateways, use [`Self::gateways`] instead.
     ///
     /// # Errors
     ///
-    /// Returns [`InvalidRelayUrl`] if a relay URL cannot be parsed or does not use
+    /// Returns [`InvalidGatewayUrl`] if a gateway URL cannot be parsed or does not use
     /// the `http` or `https` scheme.
-    pub fn extra_relays<T: reqwest::IntoUrl + Clone>(
+    pub fn extra_gateways<T: reqwest::IntoUrl + Clone>(
         &mut self,
-        relays: &[T],
-    ) -> Result<&mut Self, InvalidRelayUrl> {
-        if let Some(ref mut existing) = self.0.relays {
-            for relay in into_urls(relays)? {
-                if !existing.contains(&relay) {
-                    existing.push(relay)
+        gateways: &[T],
+    ) -> Result<&mut Self, InvalidGatewayUrl> {
+        if let Some(ref mut existing) = self.0.gateways {
+            for gateway in into_urls(gateways)? {
+                if !existing.contains(&gateway) {
+                    existing.push(gateway)
                 }
             }
         }
@@ -294,26 +294,26 @@ impl ClientBuilder {
         self
     }
 
-    /// Set a custom [`reqwest::Client`] for relay HTTP requests.
+    /// Set a custom [`reqwest::Client`] for gateway HTTP requests.
     ///
-    /// The client's request timeout still comes from [`Self::relay_request_timeout`],
-    /// because relay request timeouts are applied per request for native and
+    /// The client's request timeout still comes from [`Self::gateway_request_timeout`],
+    /// because gateway request timeouts are applied per request for native and
     /// WASM targets.
-    #[cfg(relays)]
+    #[cfg(gateways)]
     pub fn reqwest_client(&mut self, client: reqwest::Client) -> &mut Self {
         self.0.reqwest_client = Some(client);
 
         self
     }
 
-    /// Set the timeout for both DHT peer requests and relay HTTP requests.
+    /// Set the timeout for both DHT peer requests and gateway HTTP requests.
     ///
     /// Later calls to the backend-specific timeout setters override only that
     /// backend. This method overrides both earlier backend-specific settings.
-    #[deprecated(note = "use dht_request_timeout and relay_request_timeout instead")]
+    #[deprecated(note = "use dht_request_timeout and gateway_request_timeout instead")]
     pub fn request_timeout(&mut self, timeout: Duration) -> &mut Self {
         self.dht_request_timeout(timeout);
-        self.relay_request_timeout(timeout);
+        self.gateway_request_timeout(timeout);
         self
     }
 
@@ -331,12 +331,12 @@ impl ClientBuilder {
         self
     }
 
-    /// Set the timeout for each relay HTTP request, including its DHT lookup.
+    /// Set the timeout for each gateway HTTP request, including its DHT lookup.
     ///
-    /// Defaults to [`DEFAULT_RELAY_REQUEST_TIMEOUT`]. This does not enable a
-    /// disabled relay backend.
-    pub fn relay_request_timeout(&mut self, timeout: Duration) -> &mut Self {
-        self.0.relay_request_timeout = timeout;
+    /// Defaults to [`DEFAULT_GATEWAY_REQUEST_TIMEOUT`]. This does not enable a
+    /// disabled gateway backend.
+    pub fn gateway_request_timeout(&mut self, timeout: Duration) -> &mut Self {
+        self.0.gateway_request_timeout = timeout;
         self
     }
 
@@ -389,33 +389,33 @@ fn to_socket_address_v4<T: ToSocketAddrs>(bootstrap: &[T]) -> Vec<SocketAddrV4> 
         .collect()
 }
 
-#[cfg(relays)]
-fn into_urls<T: reqwest::IntoUrl + Clone>(relays: &[T]) -> Result<Vec<Url>, InvalidRelayUrl> {
-    relays
+#[cfg(gateways)]
+fn into_urls<T: reqwest::IntoUrl + Clone>(gateways: &[T]) -> Result<Vec<Url>, InvalidGatewayUrl> {
+    gateways
         .iter()
         .map(|url| match url.clone().into_url() {
-            Err(e) => Err(InvalidRelayUrl::Parse(e)),
+            Err(e) => Err(InvalidGatewayUrl::Parse(e)),
             Ok(url) => {
                 if url.scheme() != "http" && url.scheme() != "https" {
-                    Err(InvalidRelayUrl::NotHttp(url.to_string()))
+                    Err(InvalidGatewayUrl::NotHttp(url.to_string()))
                 } else {
                     Ok(url)
                 }
             }
         })
-        .collect::<Result<Vec<Url>, InvalidRelayUrl>>()
+        .collect::<Result<Vec<Url>, InvalidGatewayUrl>>()
 }
 
-#[cfg(relays)]
+#[cfg(gateways)]
 #[derive(thiserror::Error, Debug)]
-/// Errors returned when configuring relay URLs for a [`Client`].
-pub enum InvalidRelayUrl {
+/// Errors returned when configuring gateway URLs for a [`Client`].
+pub enum InvalidGatewayUrl {
     #[error("Failed to parse into a Url: {0}")]
     /// Failed to parse a URL.
     Parse(reqwest::Error),
 
-    #[error("Relays Urls should have `http` or `https`: {0}")]
-    /// Relay URL does not use the `http` or `https` scheme.
+    #[error("Gateways Urls should have `http` or `https`: {0}")]
+    /// Gateway URL does not use the `http` or `https` scheme.
     NotHttp(String),
 }
 
@@ -431,7 +431,7 @@ mod tests {
             .as_ref()
             .expect("dht should be enabled by default");
 
-        assert_eq!(config.relay_request_timeout, Duration::from_secs(5));
+        assert_eq!(config.gateway_request_timeout, Duration::from_secs(5));
         assert_eq!(dht_config.request_timeout, Duration::from_secs(2));
         assert_eq!(DhtConfig::default().request_timeout, Duration::from_secs(2));
     }
@@ -463,25 +463,25 @@ mod tests {
         builder
             .request_timeout(Duration::from_secs(9))
             .dht_request_timeout(Duration::from_secs(3));
-        assert_eq!(builder.0.relay_request_timeout, Duration::from_secs(9));
+        assert_eq!(builder.0.gateway_request_timeout, Duration::from_secs(9));
         assert_eq!(
             builder.0.dht.as_ref().unwrap().request_timeout,
             Duration::from_secs(3)
         );
 
-        builder.relay_request_timeout(Duration::from_secs(7));
+        builder.gateway_request_timeout(Duration::from_secs(7));
         assert_eq!(
             builder.0.dht.as_ref().unwrap().request_timeout,
             Duration::from_secs(3)
         );
-        assert_eq!(builder.0.relay_request_timeout, Duration::from_secs(7));
+        assert_eq!(builder.0.gateway_request_timeout, Duration::from_secs(7));
 
         builder.request_timeout(Duration::from_secs(4));
         assert_eq!(
             builder.0.dht.as_ref().unwrap().request_timeout,
             Duration::from_secs(4)
         );
-        assert_eq!(builder.0.relay_request_timeout, Duration::from_secs(4));
+        assert_eq!(builder.0.gateway_request_timeout, Duration::from_secs(4));
     }
 
     #[test]
@@ -491,7 +491,7 @@ mod tests {
         assert!(builder.0.dht.is_none());
 
         builder
-            .relay_request_timeout(Duration::from_secs(7))
+            .gateway_request_timeout(Duration::from_secs(7))
             .dht(|config| config);
         assert_eq!(
             builder.0.dht.as_ref().unwrap().request_timeout,
@@ -500,13 +500,13 @@ mod tests {
     }
 }
 
-#[cfg(all(test, relays))]
-mod relay_tests {
+#[cfg(all(test, gateways))]
+mod gateway_tests {
     use super::*;
 
     #[cfg(not(target_family = "wasm"))]
     #[tokio::test]
-    async fn relay_request_uses_its_timeout_instead_of_dht_timeout() {
+    async fn gateway_request_uses_its_timeout_instead_of_dht_timeout() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let app = axum::Router::new().route(
@@ -519,9 +519,9 @@ mod relay_tests {
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = Client::builder()
             .no_default_network()
-            .relays(&[format!("http://{address}")])
+            .gateways(&[format!("http://{address}")])
             .unwrap()
-            .relay_request_timeout(Duration::from_secs(2))
+            .gateway_request_timeout(Duration::from_secs(2))
             .dht_request_timeout(Duration::from_millis(1))
             .build()
             .unwrap();
@@ -531,19 +531,19 @@ mod relay_tests {
 
         let result = client.publish(&packet).await;
         server.abort();
-        assert!(result.is_ok(), "relay publish failed: {result:?}");
+        assert!(result.is_ok(), "gateway publish failed: {result:?}");
     }
 
     #[test]
-    #[allow(deprecated)] // Verify compatibility for relay-only clients.
-    fn relay_only_client_keeps_independent_timeout() {
+    #[allow(deprecated)] // Verify compatibility for gateway-only clients.
+    fn gateway_only_client_keeps_independent_timeout() {
         let mut builder = Client::builder();
         builder.no_dht().dht_request_timeout(Duration::from_secs(1));
-        assert_eq!(builder.0.relay_request_timeout, Duration::from_secs(5));
-        builder.relay_request_timeout(Duration::from_secs(7));
-        assert_eq!(builder.0.relay_request_timeout, Duration::from_secs(7));
+        assert_eq!(builder.0.gateway_request_timeout, Duration::from_secs(5));
+        builder.gateway_request_timeout(Duration::from_secs(7));
+        assert_eq!(builder.0.gateway_request_timeout, Duration::from_secs(7));
         builder.request_timeout(Duration::from_secs(4));
-        assert_eq!(builder.0.relay_request_timeout, Duration::from_secs(4));
+        assert_eq!(builder.0.gateway_request_timeout, Duration::from_secs(4));
     }
 
     #[test]

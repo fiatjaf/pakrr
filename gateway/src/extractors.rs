@@ -5,7 +5,7 @@ use pakrr::PublicKey;
 use serde::{de::Error, Deserialize, Deserializer};
 use std::str::FromStr;
 
-use crate::error::Error as RelayError;
+use crate::error::Error as GatewayError;
 
 pub(crate) struct PublicKeyParam(pub PublicKey);
 
@@ -28,7 +28,7 @@ impl<S> FromRequestParts<S> for IfModifiedSince
 where
     S: Send + Sync,
 {
-    type Rejection = RelayError;
+    type Rejection = GatewayError;
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
         Ok(Self(

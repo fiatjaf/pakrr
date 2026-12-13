@@ -12,7 +12,7 @@ use crate::error::Error;
 use crate::rate_limiting::UserDhtRateLimiter;
 use crate::real_ip::RealIp;
 
-/// Cache-aware DHT service used by relay handlers.
+/// Cache-aware DHT service used by gateway handlers.
 #[derive(Debug, Clone)]
 pub(crate) struct DhtService {
     minimum_ttl: u32,
@@ -42,9 +42,9 @@ impl DhtService {
         }
     }
 
-    /// Publish a signed packet through the DHT and update the relay cache.
+    /// Publish a signed packet through the DHT and update the gateway cache.
     ///
-    /// Returns the stored-node count reported back to relay clients.
+    /// Returns the stored-node count reported back to gateway clients.
     pub(crate) async fn publish(
         &self,
         signed_packet: &SignedPacket,
@@ -70,7 +70,7 @@ impl DhtService {
         Ok(stored_on)
     }
 
-    /// Resolve a packet using relay cache and DHT policy semantics.
+    /// Resolve a packet using gateway cache and DHT policy semantics.
     pub(crate) async fn resolve_packet(
         &self,
         public_key: &PublicKey,
@@ -103,7 +103,7 @@ impl DhtService {
         }
     }
 
-    /// Return the relay TTL for a signed packet.
+    /// Return the gateway TTL for a signed packet.
     pub(crate) fn ttl(&self, packet: &SignedPacket) -> u32 {
         packet.ttl(self.minimum_ttl, self.maximum_ttl)
     }
@@ -171,7 +171,7 @@ impl DhtService {
         public_key: &PublicKey,
         real_ip: Option<&RealIp>,
     ) -> Result<SignedPacket, Error> {
-        // NetworkOnly reports the DHT's current state without using the relay
+        // NetworkOnly reports the DHT's current state without using the gateway
         // cache as a lower bound or as invalid-sequence suppression.
         self.enforce_user_dht_rate_limit(real_ip)?;
 

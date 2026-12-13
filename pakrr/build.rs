@@ -5,16 +5,16 @@ fn main() {
     cfg_aliases! {
         wasm_browser: { all(target_family = "wasm", target_os = "unknown") },
         dht: { all(feature = "dht", not(target_family = "wasm")) },
-        relays: { feature = "relays" },
+        gateways: { feature = "gateways" },
         client: {
             any(
                 all(
                     not(target_family = "wasm"),
-                    any(feature = "dht", feature = "relays")
+                    any(feature = "dht", feature = "gateways")
                 ),
                 all(
                     target_family = "wasm",
-                    feature = "relays"
+                    feature = "gateways"
                 )
             )
         },

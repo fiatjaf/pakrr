@@ -86,7 +86,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 Publishing sends your signed packet to the Mainline DHT and configured
-relays. The returned `stored_on` value means the packet was stored on **at
+gateways. The returned `stored_on` value means the packet was stored on **at
 least** that many DHT nodes. When several publishing backends are configured,
 the client uses the maximum count reported by any successful backend, not the
 sum, because different backends may store the packet on the same DHT nodes.
@@ -137,7 +137,7 @@ not `ResolveError::NotFound`.
 
 `ResolvePolicy::CacheFirst` only returns non-expired packets. Use
 `ResolvePolicy::CacheOnly` when expired packets are acceptable. `CacheOnly`
-checks the local cache first and may then query configured relay caches, but it
+checks the local cache first and may then query configured gateway caches, but it
 never queries DHT nodes.
 
 ## Complete Example
@@ -169,7 +169,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .sign(&keypair)?;
 
-    // 3. Publish to DHT and relays
+    // 3. Publish to DHT and gateways
     println!("Publishing...");
     let stored_on = client.publish(&signed_packet).await?;
     println!("Published successfully; stored on at least {stored_on} DHT nodes");

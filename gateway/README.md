@@ -1,31 +1,31 @@
-# Pakrr Relay
+# Pakrr Gateway
 
 Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
 secp256k1 (BIP340 x-only) keys and the
 [masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
 
-The `pakrr-relay` binary is an HTTP gateway and cache for publishing and
+The `pakrr-gateway` binary is an HTTP gateway and cache for publishing and
 resolving Pakrr packets through the masterline DHT. See
-[how Pakrr relays work](../design/relays.md).
+[how Pakrr gateways work](../design/gateways.md).
 
 ## Installation
 
 ```bash
-cargo install pakrr-relay
+cargo install pakrr-gateway
 ```
 
 From a source checkout, inspect all CLI options with:
 
 ```bash
-cargo run -p pakrr-relay -- --help
+cargo run -p pakrr-gateway -- --help
 ```
 
-## Running the Relay
+## Running the Gateway
 
 Run with defaults:
 
 ```bash
-pakrr-relay
+pakrr-gateway
 ```
 
 By default, the HTTP server binds to `0.0.0.0:8080`, which exposes it on all
@@ -38,17 +38,17 @@ Copy and edit the bundled
 [example configuration](./src/config.example.toml), then pass its path:
 
 ```bash
-pakrr-relay --config ./config.toml
+pakrr-gateway --config ./config.toml
 ```
 
-Without `cache.path`, the relay creates a new cache in a temporary directory on
+Without `cache.path`, the gateway creates a new cache in a temporary directory on
 each run. Configure a stable path if the cache should survive restarts. The
 example file also documents DHT, TTL, and rate-limit settings. For client IP
 configuration behind a reverse proxy or Cloudflare Tunnel, see
-[relay deployment](../docs/relay-deployment.md).
+[gateway deployment](../docs/gateway-deployment.md).
 
 Configure logging with a tracing filter:
 
 ```bash
-pakrr-relay --tracing-env-filter pakrr_relay=debug,tower_http=debug
+pakrr-gateway --tracing-env-filter pakrr_gateway=debug,tower_http=debug
 ```

@@ -1,6 +1,6 @@
 use crate::{SignedPacket, Timestamp};
 
-#[cfg(relays)]
+#[cfg(gateways)]
 const HTTP_DATE_SECOND_MICROS: u64 = 1_000_000;
 
 /// Cached packet floor and local TTL bounds used during cache-first resolution.
@@ -53,12 +53,12 @@ impl<'a> CacheContext<'a> {
             .map(Timestamp::from)
     }
 
-    /// Returns a relay request bound in the HTTP second before the cached packet.
+    /// Returns a gateway request bound in the HTTP second before the cached packet.
     ///
     /// HTTP dates have one-second precision, so subtracting only one microsecond
     /// could serialize to the same `If-Modified-Since` value as the cached packet.
-    #[cfg(relays)]
-    pub(super) fn relay_request_lower_bound(self) -> Option<Timestamp> {
+    #[cfg(gateways)]
+    pub(super) fn gateway_request_lower_bound(self) -> Option<Timestamp> {
         self.cached?
             .timestamp()
             .as_u64()
@@ -108,9 +108,9 @@ mod tests {
         );
     }
 
-    #[cfg(relays)]
+    #[cfg(gateways)]
     #[test]
-    fn relay_request_lower_bound_uses_previous_http_second() {
+    fn gateway_request_lower_bound_uses_previous_http_second() {
         let timestamp =
             Timestamp::parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT").unwrap() + 500_000;
         let cached = SignedPacket::builder()
@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(context.dht_request_lower_bound(), Some(timestamp - 1));
         assert_eq!(
             context
-                .relay_request_lower_bound()
+                .gateway_request_lower_bound()
                 .unwrap()
                 .format_http_date()
                 .as_deref(),

@@ -16,7 +16,7 @@ client_identity = { mode = "direct" }
 # Only allow the immediate proxy's TCP source addresses or networks.
 # Other peers are disconnected before HTTP parsing. Missing, duplicate, or
 # invalid headers receive 400 on every route, even without rate limiting.
-# See docs/relay-deployment.md for setup and migration from behind_proxy.
+# See docs/gateway-deployment.md for setup and migration from behind_proxy.
 
 # Internal DHT node configurations
 [masterline]
@@ -68,7 +68,7 @@ dht_quota = "2r/s"
 dht_burst = 10
 # User-initiated DHT operation quota per IP address.
 # This is separate from the HTTP quota above and is consumed only when a
-# request makes the relay contact the DHT: PUT publishes, GET cache misses,
+# request makes the gateway contact the DHT: PUT publishes, GET cache misses,
 # expired CacheFirst entries, and NetworkOnly requests. Cache hits and
 # CacheOnly requests do not consume this quota.
 user_dht_quota = "2r/s"

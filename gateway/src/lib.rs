@@ -1,6 +1,6 @@
-//! A server that functions as a [pakrr](https://github.com/fiatjaf/pakrr/) [relay](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
+//! A server that functions as a [pakrr](https://github.com/fiatjaf/pakrr/) [gateway](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
 //!
-//! You can run this relay as a binary or a crate for testing purposes.
+//! You can run this gateway as a binary or a crate for testing purposes.
 //!
 
 #![deny(missing_docs)]
@@ -39,7 +39,7 @@ use pakrr::{
 };
 use url::Url;
 
-use config::{RelayConfig, CACHE_DIR};
+use config::{GatewayConfig, CACHE_DIR};
 use dht_service::DhtService;
 use http_server::HttpServer;
 use real_ip::ClientIdentity;
@@ -52,14 +52,14 @@ pub use rate_limiting::RateLimiterConfig;
 
 const HTTP_REQUEST_BODY_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// A builder for Pakrr [Relay]
-pub struct RelayBuilder {
-    config: RelayConfig,
+/// A builder for Pakrr [Gateway]
+pub struct GatewayBuilder {
+    config: GatewayConfig,
     dht: DhtConfig,
 }
 
-impl RelayBuilder {
-    fn from_config(config: RelayConfig) -> Self {
+impl GatewayBuilder {
+    fn from_config(config: GatewayConfig) -> Self {
         Self {
             dht: dht_config(&config),
             config,
@@ -82,10 +82,10 @@ impl RelayBuilder {
     /// # Examples
     ///
     /// ```
-    /// use pakrr_relay::{ClientIdentityConfig, IpNet, Relay};
+    /// use pakrr_gateway::{ClientIdentityConfig, IpNet, Gateway};
     ///
     /// let proxy: IpNet = "127.0.0.1/32".parse()?;
-    /// let mut builder = Relay::builder();
+    /// let mut builder = Gateway::builder();
     /// builder.client_identity(ClientIdentityConfig::HttpHeader {
     ///     header: "X-Real-IP".into(),
     ///     trusted_proxies: vec![proxy],
@@ -99,7 +99,7 @@ impl RelayBuilder {
 
     /// Set the storage directory.
     ///
-    /// This Relay's cache will be stored in a subdirectory (`pakrr-cache`) inside
+    /// This Gateway's cache will be stored in a subdirectory (`pakrr-cache`) inside
     /// that storage directory
     ///
     /// Defaults to the path to the user's data directory
@@ -153,16 +153,16 @@ impl RelayBuilder {
         self
     }
 
-    /// Run a Pakrr relay with the provided configuration.
+    /// Run a Pakrr gateway with the provided configuration.
     ///
     /// # Safety
     /// This method is marked as unsafe because it uses `LmdbCache`, which can lead to
     /// undefined behavior if the lock file is corrupted or improperly handled.
-    pub async unsafe fn run(self) -> anyhow::Result<Relay> {
+    pub async unsafe fn run(self) -> anyhow::Result<Gateway> {
         unsafe { self.run_with_http_bind(Ipv4Addr::UNSPECIFIED).await }
     }
 
-    async unsafe fn run_with_http_bind(mut self, http_bind_ip: Ipv4Addr) -> anyhow::Result<Relay> {
+    async unsafe fn run_with_http_bind(mut self, http_bind_ip: Ipv4Addr) -> anyhow::Result<Gateway> {
         let config = self.config;
         tracing::debug!(?config, "Pakrr server config");
         let http_limits = http_server::Limits::from(&config.http);
@@ -172,7 +172,7 @@ impl RelayBuilder {
             .cache
             .path
             .unwrap_or_else(|| {
-                tracing::warn!("Cache path is not configured, running ephemeral Relay");
+                tracing::warn!("Cache path is not configured, running ephemeral Gateway");
                 std::env::temp_dir().join(Timestamp::now().to_string())
             })
             .join(CACHE_DIR);
@@ -189,11 +189,11 @@ impl RelayBuilder {
         listener.set_nonblocking(true)?;
 
         let node_address = dht_client.info().await.local_addr();
-        let relay_address = listener.local_addr()?;
+        let gateway_address = listener.local_addr()?;
 
         info!("Cache path: {cache_path:?}");
         info!("Running as a DHT node on {node_address}");
-        info!("Running as a relay on TCP socket {relay_address}");
+        info!("Running as a gateway on TCP socket {gateway_address}");
 
         let dht = DhtService::new(
             config.cache.minimum_ttl,
@@ -206,26 +206,26 @@ impl RelayBuilder {
         let app = create_app(state, rate_limiters.http);
         let http_server = HttpServer::spawn(listener, app, http_limits, identity)?;
 
-        Ok(Relay {
+        Ok(Gateway {
             http_server,
-            relay_address,
+            gateway_address,
         })
     }
 }
 
-/// A running instance of a Pakrr relay server.
-pub struct Relay {
+/// A running instance of a Pakrr gateway server.
+pub struct Gateway {
     http_server: HttpServer,
-    relay_address: SocketAddr,
+    gateway_address: SocketAddr,
 }
 
-impl Relay {
-    /// Create a builder for running a [Relay]
-    pub fn builder() -> RelayBuilder {
-        RelayBuilder::from_config(RelayConfig::default())
+impl Gateway {
+    /// Create a builder for running a [Gateway]
+    pub fn builder() -> GatewayBuilder {
+        GatewayBuilder::from_config(GatewayConfig::default())
     }
 
-    /// Run a [Relay] with a configuration file path.
+    /// Run a [Gateway] with a configuration file path.
     ///
     /// # Safety
     /// Homeserver uses LMDB, opening which is marked [unsafe](https://docs.rs/heed/latest/heed/struct.EnvOpenOptions.html#safety-1),
@@ -233,11 +233,11 @@ impl Relay {
     pub async unsafe fn run_with_config_file(
         config_path: impl AsRef<Path>,
     ) -> anyhow::Result<Self> {
-        let config = RelayConfig::load(config_path).await?;
-        unsafe { RelayBuilder::from_config(config).run().await }
+        let config = GatewayConfig::load(config_path).await?;
+        unsafe { GatewayBuilder::from_config(config).run().await }
     }
 
-    /// Run an ephemeral Pakrr relay on a random port number for testing purposes.
+    /// Run an ephemeral Pakrr gateway on a random port number for testing purposes.
     /// Binds to `127.0.0.1`.
     /// # Arguments
     /// * `bootstrap` - DHT node addresses used for bootstrapping.
@@ -265,7 +265,7 @@ impl Relay {
         unsafe { builder.run_with_http_bind(Ipv4Addr::LOCALHOST).await }
     }
 
-    /// Run a Pakrr testnet relay with HTTP bound to `127.0.0.1:15411`.
+    /// Run a Pakrr testnet gateway with HTTP bound to `127.0.0.1:15411`.
     ///
     /// # Safety
     /// Homeserver uses LMDB, opening which is marked [unsafe](https://docs.rs/heed/latest/heed/struct.EnvOpenOptions.html#safety-1),
@@ -282,24 +282,24 @@ impl Relay {
         Self::run_test_on_port(&testnet.bootstrap, 15411).await
     }
 
-    /// Returns the HTTP socket address of the relay.
-    pub fn relay_address(&self) -> SocketAddr {
-        self.relay_address
+    /// Returns the HTTP socket address of the gateway.
+    pub fn gateway_address(&self) -> SocketAddr {
+        self.gateway_address
     }
 
     /// Returns the localhost URL of the HTTP server.
     pub fn local_url(&self) -> Url {
-        Url::parse(&format!("http://localhost:{}", self.relay_address.port()))
+        Url::parse(&format!("http://localhost:{}", self.gateway_address.port()))
             .expect("local_url should be formatted fine")
     }
 
-    /// Shutdown the relay server.
+    /// Shutdown the gateway server.
     pub fn shutdown(&self) {
         self.http_server.shutdown();
     }
 }
 
-fn dht_config(config: &RelayConfig) -> DhtConfig {
+fn dht_config(config: &GatewayConfig) -> DhtConfig {
     let mut dht_config = DhtConfig::default();
     dht_config.port = config.masterline.port;
     dht_config.public_ip = config.masterline.public_ip;
@@ -404,10 +404,10 @@ mod tests {
         Keypair, SignedPacket, Timestamp, PAKRR_DHT_STORED_NODES, PAKRR_INVALID_SIGNED_PACKET_SEQ,
     };
 
-    use super::{dht_config, to_socket_address_v4, RateLimiterConfig, Relay, RequestCountQuota};
+    use super::{dht_config, to_socket_address_v4, RateLimiterConfig, Gateway, RequestCountQuota};
 
     #[tokio::test]
-    async fn relay_applies_configured_peer_filter_before_dht_quota() {
+    async fn gateway_applies_configured_peer_filter_before_dht_quota() {
         use std::{net::SocketAddrV4, sync::Arc};
 
         #[derive(Debug)]
@@ -421,7 +421,7 @@ mod tests {
 
         let allowed = "127.0.0.1:10001".parse().unwrap();
         let denied = "127.0.0.1:10002".parse().unwrap();
-        let mut builder = Relay::builder();
+        let mut builder = Gateway::builder();
         builder.dht(|config| {
             config.request_filter = Some(Arc::new(AllowPeer(allowed)));
             config
@@ -445,40 +445,40 @@ mod tests {
 
     #[tokio::test]
     async fn run_test_binds_http_to_loopback() {
-        let relay = Relay::run_test::<std::net::SocketAddrV4>(&[])
+        let gateway = Gateway::run_test::<std::net::SocketAddrV4>(&[])
             .await
             .unwrap();
-        let address = relay.relay_address();
+        let address = gateway.gateway_address();
         assert_eq!(address.ip(), Ipv4Addr::LOCALHOST);
         assert_ne!(address.port(), 0);
-        relay.shutdown();
+        gateway.shutdown();
     }
 
     #[test]
-    fn relay_dht_timeout_defaults_when_omitted() {
-        let default_config = crate::config::RelayConfig::default();
+    fn gateway_dht_timeout_defaults_when_omitted() {
+        let default_config = crate::config::GatewayConfig::default();
         assert_eq!(
             dht_config(&default_config).request_timeout,
             Duration::from_secs(2)
         );
 
         for input in ["", "[masterline]\nport = 6881"] {
-            let config: crate::config::RelayConfig = toml::from_str(input).unwrap();
+            let config: crate::config::GatewayConfig = toml::from_str(input).unwrap();
             assert_eq!(dht_config(&config).request_timeout, Duration::from_secs(2));
         }
     }
 
     #[test]
-    fn relay_dht_timeout_uses_configured_seconds() {
-        let config: crate::config::RelayConfig =
+    fn gateway_dht_timeout_uses_configured_seconds() {
+        let config: crate::config::GatewayConfig =
             toml::from_str("[masterline]\nrequest_timeout_seconds = 7").unwrap();
 
         assert_eq!(dht_config(&config).request_timeout, Duration::from_secs(7));
     }
 
     #[test]
-    fn relay_config_maps_public_ip_to_dht() {
-        let config: crate::config::RelayConfig = toml::from_str(
+    fn gateway_config_maps_public_ip_to_dht() {
+        let config: crate::config::GatewayConfig = toml::from_str(
             r#"
 [masterline]
 public_ip = "203.0.113.10"
@@ -493,8 +493,8 @@ public_ip = "203.0.113.10"
     }
 
     #[test]
-    fn relay_config_maps_bootstrap_to_dht() {
-        let config: crate::config::RelayConfig = toml::from_str(
+    fn gateway_config_maps_bootstrap_to_dht() {
+        let config: crate::config::GatewayConfig = toml::from_str(
             r#"
 [masterline]
 bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
@@ -514,10 +514,10 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
     #[tokio::test]
     async fn cors_exposes_invalid_signed_packet_seq_header() {
         let testnet = mainline::Testnet::new(2).unwrap();
-        let relay = run_rate_limited_relay(&testnet).await;
+        let gateway = run_rate_limited_gateway(&testnet).await;
 
         let response = reqwest::Client::new()
-            .get(relay.local_url())
+            .get(gateway.local_url())
             .header("Origin", "https://example.com")
             .send()
             .await
@@ -539,21 +539,21 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
             .split(',')
             .any(|header| header.trim().eq_ignore_ascii_case(PAKRR_DHT_STORED_NODES)));
 
-        relay.shutdown();
+        gateway.shutdown();
     }
 
     #[tokio::test]
     async fn user_dht_rate_limit_only_blocks_dht_operations() {
         let testnet = mainline::Testnet::new(2).unwrap();
-        let relay = run_rate_limited_relay(&testnet).await;
+        let gateway = run_rate_limited_gateway(&testnet).await;
         let http = reqwest::Client::new();
         let keypair = Keypair::random();
         let signed_packet = signed_packet(&keypair);
-        let relay_url = relay.local_url();
+        let gateway_url = gateway.local_url();
 
         let put_response = http
-            .put(relay_url.join(&keypair.public_key().to_string()).unwrap())
-            .body(signed_packet.to_relay_payload())
+            .put(gateway_url.join(&keypair.public_key().to_string()).unwrap())
+            .body(signed_packet.to_gateway_payload())
             .send()
             .await
             .unwrap();
@@ -569,7 +569,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
         let local_cache_response = http
             .get(
-                relay_url
+                gateway_url
                     .join(&format!("{}?policy=CacheOnly", keypair.public_key()))
                     .unwrap(),
             )
@@ -580,7 +580,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
         let cache_first_response = http
             .get(
-                relay_url
+                gateway_url
                     .join(&format!("{}?policy=CacheFirst", keypair.public_key()))
                     .unwrap(),
             )
@@ -591,7 +591,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
         let dht_response = http
             .get(
-                relay_url
+                gateway_url
                     .join(&format!("{}?policy=NetworkOnly", keypair.public_key()))
                     .unwrap(),
             )
@@ -600,13 +600,13 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
             .unwrap();
         assert_eq!(dht_response.status(), StatusCode::TOO_MANY_REQUESTS);
 
-        relay.shutdown();
+        gateway.shutdown();
     }
 
     #[tokio::test]
     async fn trusted_header_controls_user_dht_rate_limits() {
         let testnet = mainline::Testnet::new(2).unwrap();
-        let relay = run_rate_limited_relay_with_identity(
+        let gateway = run_rate_limited_gateway_with_identity(
             &testnet,
             crate::ClientIdentityConfig::HttpHeader {
                 header: "CF-Connecting-IP".into(),
@@ -624,31 +624,31 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
             let keypair = Keypair::random();
             let response = http
                 .put(
-                    relay
+                    gateway
                         .local_url()
                         .join(&keypair.public_key().to_string())
                         .unwrap(),
                 )
                 .header("cf-connecting-ip", ip)
-                .body(signed_packet(&keypair).to_relay_payload())
+                .body(signed_packet(&keypair).to_gateway_payload())
                 .send()
                 .await
                 .unwrap();
             assert_eq!(response.status(), expected, "{ip}");
             let _ = response.bytes().await.unwrap();
         }
-        relay.shutdown();
+        gateway.shutdown();
     }
 
     #[tokio::test]
-    async fn builder_rejects_invalid_identity_before_starting_relay() {
+    async fn builder_rejects_invalid_identity_before_starting_gateway() {
         for (header, trusted_proxies, invalid_field) in [
             ("X-Real-IP", vec![], "trusted_proxies"),
             ("", vec!["127.0.0.1/32"], "header"),
             ("bad header", vec!["127.0.0.1/32"], "header"),
             ("bad:header", vec!["127.0.0.1/32"], "header"),
         ] {
-            let mut builder = Relay::builder();
+            let mut builder = Gateway::builder();
             builder.client_identity(crate::ClientIdentityConfig::HttpHeader {
                 header: header.into(),
                 trusted_proxies: trusted_proxies
@@ -661,24 +661,24 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
                 Err(error) => assert!(error
                     .to_string()
                     .contains(&format!("http.client_identity.{invalid_field}"))),
-                Ok(relay) => {
-                    relay.shutdown();
+                Ok(gateway) => {
+                    gateway.shutdown();
                     panic!("invalid client identity must fail at startup");
                 }
             }
         }
     }
 
-    async fn run_rate_limited_relay(testnet: &mainline::Testnet) -> Relay {
-        run_rate_limited_relay_with_identity(testnet, crate::ClientIdentityConfig::default()).await
+    async fn run_rate_limited_gateway(testnet: &mainline::Testnet) -> Gateway {
+        run_rate_limited_gateway_with_identity(testnet, crate::ClientIdentityConfig::default()).await
     }
 
-    async fn run_rate_limited_relay_with_identity(
+    async fn run_rate_limited_gateway_with_identity(
         testnet: &mainline::Testnet,
         identity: crate::ClientIdentityConfig,
-    ) -> Relay {
-        let storage = std::env::temp_dir().join(format!("pakrr-relay-{}", Timestamp::now()));
-        let mut builder = Relay::builder();
+    ) -> Gateway {
+        let storage = std::env::temp_dir().join(format!("pakrr-gateway-{}", Timestamp::now()));
+        let mut builder = Gateway::builder();
         builder
             .cache_size(10)
             .client_identity(identity)

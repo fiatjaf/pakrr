@@ -11,7 +11,7 @@ With a basic dependency declaration, you get the `full-client` feature:
 pakrr = "7"
 ```
 
-This includes both DHT and relay support, suitable for most server applications.
+This includes both DHT and gateway support, suitable for most server applications.
 
 ## Base API
 
@@ -53,19 +53,19 @@ pakrr = { version = "7", default-features = false, features = ["dht"] }
 
 **Not available in WASM environments.**
 
-### `relays`
+### `gateways`
 
-HTTP relay support for environments without direct DHT access.
+HTTP gateway support for environments without direct DHT access.
 
 ```toml
-pakrr = { version = "7", default-features = false, features = ["relays"] }
+pakrr = { version = "7", default-features = false, features = ["gateways"] }
 ```
 
 **Required for WASM/browser applications.**
 
 ### `full-client` (default)
 
-Both DHT and relay support combined.
+Both DHT and gateway support combined.
 
 ```toml
 pakrr = "7"  # Equivalent to features = ["full-client"]
@@ -143,7 +143,7 @@ pakrr = { version = "7", features = ["full"] }
 | Use Case | Recommended Features |
 |----------|---------------------|
 | Server application | `full-client` (default) |
-| Browser/WASM | `relays` only |
+| Browser/WASM | `gateways` only |
 | Key handling only | `default-features = false` |
 | Packet signing only | `signed_packet` |
 | With persistent cache | `lmdb-cache` |
@@ -158,7 +158,7 @@ pakrr = { version = "7", features = ["full"] }
 | Base key API | Yes | Yes |
 | `signed_packet` | Yes | Yes |
 | `dht` | Yes | No |
-| `relays` | Yes | Yes |
+| `gateways` | Yes | Yes |
 | `lmdb-cache` | Yes | No |
 | `endpoints` | Yes | Yes |
 
@@ -171,7 +171,7 @@ pakrr = { version = "7", default-features = false }
 
 **WASM browser client:**
 ```toml
-pakrr = { version = "7", default-features = false, features = ["relays"] }
+pakrr = { version = "7", default-features = false, features = ["gateways"] }
 ```
 
 **Server with persistence:**

@@ -302,8 +302,8 @@ impl SignedPacket {
         })
     }
 
-    /// Creates a [SignedPacket] from a [PublicKey] and the [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) payload.
-    pub fn from_relay_payload(
+    /// Creates a [SignedPacket] from a [PublicKey] and the [gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md) payload.
+    pub fn from_gateway_payload(
         public_key: &PublicKey,
         payload: &Bytes,
     ) -> Result<SignedPacket, SignedPacketVerifyError> {
@@ -375,7 +375,7 @@ impl SignedPacket {
     ///
     /// Use only with trusted stored data. This method validates the public key
     /// and DNS encoding, but does not verify the signature. To verify packets
-    /// received from a relay, use [Self::from_relay_payload].
+    /// received from a gateway, use [Self::from_gateway_payload].
     ///
     /// [Self::last_seen] is unsigned local metadata. Values more than 60 seconds
     /// in the future are reset to [std::time::UNIX_EPOCH] for compatibility with
@@ -409,8 +409,8 @@ impl SignedPacket {
     }
 
     /// Returns a slice of the serialized [SignedPacket] omitting the leading public_key,
-    /// to be sent as a request/response body to or from [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
-    pub fn to_relay_payload(&self) -> Bytes {
+    /// to be sent as a request/response body to or from [gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
+    pub fn to_gateway_payload(&self) -> Bytes {
         self.as_bytes().slice(PUBLIC_KEY_LENGTH..)
     }
 
@@ -583,7 +583,7 @@ impl SignedPacket {
     ///
     /// You can skip all these validations by using [Self::from_bytes_unchecked] instead.
     ///
-    /// You can use [Self::from_relay_payload] instead if you are receiving a response from an HTTP relay.
+    /// You can use [Self::from_gateway_payload] instead if you are receiving a response from an HTTP gateway.
     fn from_bytes(bytes: &Bytes) -> Result<SignedPacket, SignedPacketVerifyError> {
         if bytes.len() < HEADER_LENGTH {
             return Err(SignedPacketVerifyError::InvalidSignedPacketBytesLength(
@@ -865,7 +865,7 @@ mod tests {
             assert_eq!(restored.timestamp(), timestamp);
 
             let verified =
-                SignedPacket::from_relay_payload(&keypair.public_key(), &packet.to_relay_payload())
+                SignedPacket::from_gateway_payload(&keypair.public_key(), &packet.to_gateway_payload())
                     .unwrap();
             assert_eq!(verified.timestamp(), timestamp);
         }
@@ -921,9 +921,9 @@ mod tests {
             .sign(&keypair)
             .unwrap();
 
-        assert!(SignedPacket::from_relay_payload(
+        assert!(SignedPacket::from_gateway_payload(
             &signed_packet.public_key(),
-            &signed_packet.to_relay_payload()
+            &signed_packet.to_gateway_payload()
         )
         .is_ok());
     }
@@ -1013,7 +1013,7 @@ mod tests {
 
         let packet_length = SignedPacket::MAX_BYTES as usize + 1;
         let bytes = vec![0; packet_length - PUBLIC_KEY_LENGTH];
-        let error = SignedPacket::from_relay_payload(&keypair.public_key(), &bytes.into());
+        let error = SignedPacket::from_gateway_payload(&keypair.public_key(), &bytes.into());
 
         assert!(matches!(
             error,
@@ -1109,9 +1109,9 @@ mod tests {
         assert_eq!(signed_packet.as_bytes(), from_bytes2.as_bytes());
 
         let public_key = keypair.public_key();
-        let payload = signed_packet.to_relay_payload();
-        let from_relay_payload = SignedPacket::from_relay_payload(&public_key, &payload).unwrap();
-        assert_eq!(signed_packet.as_bytes(), from_relay_payload.as_bytes());
+        let payload = signed_packet.to_gateway_payload();
+        let from_gateway_payload = SignedPacket::from_gateway_payload(&public_key, &payload).unwrap();
+        assert_eq!(signed_packet.as_bytes(), from_gateway_payload.as_bytes());
     }
 
     #[test]
@@ -1302,7 +1302,7 @@ mod tests {
     }
 
     #[test]
-    fn deserialize_accepts_invalid_signature_but_relay_rejects_it() {
+    fn deserialize_accepts_invalid_signature_but_gateway_rejects_it() {
         let keypair = Keypair::random();
         let packet = SignedPacket::builder().sign(&keypair).unwrap();
         let mut bytes = packet.serialize();
@@ -1311,7 +1311,7 @@ mod tests {
         let restored = SignedPacket::deserialize(&bytes).unwrap();
         assert_eq!(restored.serialize(), bytes);
         assert!(matches!(
-            SignedPacket::from_relay_payload(&keypair.public_key(), &restored.to_relay_payload()),
+            SignedPacket::from_gateway_payload(&keypair.public_key(), &restored.to_gateway_payload()),
             Err(SignedPacketVerifyError::SignatureError(_))
         ));
     }

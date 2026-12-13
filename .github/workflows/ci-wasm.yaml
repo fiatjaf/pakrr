@@ -31,12 +31,12 @@ jobs:
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
 
       - name: Build server
-        run: cargo build -p pakrr-relay --features testnet
+        run: cargo build -p pakrr-gateway --features testnet
 
       - name: Start server and run tests
         run: |
           # Start the server binary in the background
-          ./target/debug/pakrr-relay --testnet &
+          ./target/debug/pakrr-gateway --testnet &
           SERVER_PID=$!
 
           # Ensure server is killed on exit

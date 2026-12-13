@@ -8,7 +8,7 @@ if (( $# > 0 )); then
     for argument in "$@"; do
         if [[ "$previous_argument" == "--crate-name" ]]; then
             case "$argument" in
-                pakrr|pakrr_relay)
+                pakrr|pakrr_gateway)
                     export CARGO_MANIFEST_DIR="$PAKRR_TEST_MANIFEST_DIR"
                     echo "Compiling $argument with no Cargo manifest in CARGO_MANIFEST_DIR" >&2
                     break
@@ -39,7 +39,7 @@ cd -- "$workspace_directory"
 # the minimal library build is sufficient to exercise this regression.
 cargo rustc -p pakrr --lib --no-default-features --locked
 
-# Cover the relay library and binary, including their PAKRR dependency. Retain
+# Cover the gateway library and binary, including their PAKRR dependency. Retain
 # package metadata such as CARGO_PKG_VERSION, which other build systems must
 # supply for version reporting; only the manifest directory is unavailable.
-cargo build -p pakrr-relay --lib --bins --all-features --locked
+cargo build -p pakrr-gateway --lib --bins --all-features --locked

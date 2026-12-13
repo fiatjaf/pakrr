@@ -10,7 +10,7 @@ mod tests;
 mod tests_web;
 
 pub use builder::ClientBuilder;
-#[cfg(relays)]
-pub use builder::InvalidRelayUrl;
+#[cfg(gateways)]
+pub use builder::InvalidGatewayUrl;
 pub use client_impl::Client;
 pub use errors::{BuildError, PublishError, ResolveError};

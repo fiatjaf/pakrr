@@ -4,7 +4,7 @@ use crate::AppState;
 
 const TEMPLATE: &str = include_str!("index.html");
 
-/// Render the relay index page.
+/// Render the gateway index page.
 pub(crate) async fn render(state: &AppState) -> Html<String> {
     let cache = state.dht.cache_stats();
 

@@ -21,9 +21,9 @@ async function runExample() {
         console.log();
         
         // Client custom configuration example:
-        // const customRelays = ['http://localhost:15411'];
+        // const customGateways = ['http://localhost:15411'];
         // const timeoutMs = 10000;
-        // const advancedClient = new Client(customRelays, timeoutMs);
+        // const advancedClient = new Client(customGateways, timeoutMs);
         
         console.log('🔑 Keypair Management');
         const keypair = new Keypair();
@@ -102,9 +102,9 @@ async function runExample() {
         const isValidKey = Utils.validatePublicKey(publicKey);
         console.log(`Public key validation: ${isValidKey ? 'valid' : 'invalid'}`);
         
-        // Default relays
-        const defaultRelays = Client.defaultRelays();
-        console.log(`Default relays available: ${defaultRelays.length}`);
+        // Default gateways
+        const defaultGateways = Client.defaultGateways();
+        console.log(`Default gateways available: ${defaultGateways.length}`);
         
         // Packet operations
         const packetBytes = signedPacket.bytes();

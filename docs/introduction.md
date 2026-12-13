@@ -137,14 +137,14 @@ can be done by:
 - Hosting providers mentioned in the records, who are incentivized to keep
   their customers discoverable
 
-### Relays
+### Gateways
 
-Relays are HTTP gateways to the DHT.
+Gateways are HTTP gateways to the DHT.
 
 **Browser access**: Web browsers cannot directly participate in the DHT.
-   Relays provide an HTTP API that browser-based applications can use.
+   Gateways provide an HTTP API that browser-based applications can use.
 
-Relays also serve as caching layers, reducing DHT traffic and improving
+Gateways also serve as caching layers, reducing DHT traffic and improving
 response times for frequently-accessed records.
 
 ## Why Not Alternatives?
@@ -203,7 +203,7 @@ actually lives.
 
 Records must be republished periodically or they disappear. This requires
 either running your own republishing client or relying on others to republish
-for you. For most users, hosting providers and relays handle this automatically.
+for you. For most users, hosting providers and gateways handle this automatically.
 
 ### No Human-Readable Names
 
@@ -221,7 +221,7 @@ sovereignty.
 
 Traversing the DHT can take several seconds on a cache miss. Pakrr mitigates
 this through aggressive caching at multiple layers: clients cache locally,
-relays cache for their users, and frequently-accessed records stay warm in
+gateways cache for their users, and frequently-accessed records stay warm in
 the DHT itself.
 
 ## Philosophy
@@ -259,7 +259,7 @@ To explore Pakrr:
 - Try the [web demo](https://pkdns.net) to resolve records
 - Read the [specification](../design/base.md) for implementation details
 - Check the [examples](../pakrr/examples/README.md) for code samples
-- Run the [`pakrr-relay` binary](../relay/README.md) to support UDP-restricted
+- Run the [`pakrr-gateway` binary](../gateway/README.md) to support UDP-restricted
   clients
 
 Pakrr gives you a permanent, portable, sovereign identity. What you build on

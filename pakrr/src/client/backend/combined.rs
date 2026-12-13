@@ -2,32 +2,32 @@ use crate::{PublicKey, SignedPacket, StoredNodeCount};
 
 use super::dht::DhtBackend;
 use super::publish_result_accumulator::PublishResultAccumulator;
-use super::relay::RelayBackend;
+use super::gateway::GatewayBackend;
 use super::resolve_result_accumulator::ResolveResultAccumulator;
 use super::{BackendResolvePolicy, CacheContext};
 use crate::client::{PublishError, ResolveError};
 
 #[derive(Debug)]
 pub(in crate::client) struct CombinedBackend {
-    relay: RelayBackend,
+    gateway: GatewayBackend,
     dht: DhtBackend,
 }
 
 impl CombinedBackend {
-    pub(super) fn new(relay: RelayBackend, dht: DhtBackend) -> Self {
-        Self { relay, dht }
+    pub(super) fn new(gateway: GatewayBackend, dht: DhtBackend) -> Self {
+        Self { gateway, dht }
     }
 
     pub(super) async fn publish(
         &self,
         signed_packet: &SignedPacket,
     ) -> Result<StoredNodeCount, PublishError> {
-        let relay_publish = self.relay.publish(signed_packet);
+        let gateway_publish = self.gateway.publish(signed_packet);
         let dht_publish = self.dht.publish(signed_packet);
-        let (relay_result, dht_result) = tokio::join!(relay_publish, dht_publish);
+        let (gateway_result, dht_result) = tokio::join!(gateway_publish, dht_publish);
 
         let mut accumulator = PublishResultAccumulator::default();
-        accumulator.record_result(relay_result);
+        accumulator.record_result(gateway_result);
         accumulator.record_result(dht_result);
         accumulator.into_result()
     }
@@ -37,7 +37,7 @@ impl CombinedBackend {
         public_key: &PublicKey,
         policy: BackendResolvePolicy<'_>,
     ) -> Result<SignedPacket, ResolveError> {
-        let first_resolve = self.relay.resolve(public_key, policy);
+        let first_resolve = self.gateway.resolve(public_key, policy);
         let second_resolve = self.dht.resolve(public_key, policy);
 
         match policy {

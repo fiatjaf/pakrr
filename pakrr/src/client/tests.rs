@@ -3,7 +3,7 @@
 use std::net::Ipv4Addr;
 use std::{thread, time::Duration};
 
-use pakrr_relay::Relay;
+use pakrr_gateway::Gateway;
 use rstest::rstest;
 use simple_dns::rdata::SVCB;
 
@@ -13,16 +13,16 @@ use crate::{Client, ClientBuilder, Keypair, ResolvePolicy, SignedPacket, Timesta
 #[derive(Copy, Clone)]
 pub(crate) enum Networks {
     Dht,
-    #[cfg(feature = "relays")]
-    Relays,
+    #[cfg(feature = "gateways")]
+    Gateways,
     Combined,
 }
 
 /// Parameterized [`ClientBuilder`] with no default networks.
 ///
-/// Configures mainline, relays, or both according to `networks`.
+/// Configures mainline, gateways, or both according to `networks`.
 pub(crate) fn builder(
-    _relay: &Relay,
+    _gateway: &Gateway,
     testnet: &mainline::Testnet,
     networks: Networks,
 ) -> ClientBuilder {
@@ -30,7 +30,7 @@ pub(crate) fn builder(
 
     builder
         .no_default_network()
-        // Because of pakrr_relay crate, dht is always enabled.
+        // Because of pakrr_gateway crate, dht is always enabled.
         .bootstrap(&testnet.bootstrap)
         .dht(|config| {
             config.bind_address = Some(Ipv4Addr::LOCALHOST);
@@ -40,26 +40,26 @@ pub(crate) fn builder(
     if std::env::var("CI").is_ok() {
         builder
             .dht_request_timeout(Duration::from_millis(1000))
-            .relay_request_timeout(Duration::from_millis(1000));
+            .gateway_request_timeout(Duration::from_millis(1000));
     } else {
         builder
             .dht_request_timeout(Duration::from_millis(500))
-            .relay_request_timeout(Duration::from_millis(500));
+            .gateway_request_timeout(Duration::from_millis(500));
     }
 
     match networks {
         Networks::Dht => {}
-        #[cfg(feature = "relays")]
-        Networks::Relays => {
+        #[cfg(feature = "gateways")]
+        Networks::Gateways => {
             builder
                 .no_default_network()
-                .relays(&[_relay.local_url()])
+                .gateways(&[_gateway.local_url()])
                 .unwrap();
         }
         Networks::Combined => {
-            #[cfg(feature = "relays")]
+            #[cfg(feature = "gateways")]
             {
-                builder.relays(&[_relay.local_url()]).unwrap();
+                builder.gateways(&[_gateway.local_url()]).unwrap();
             }
         }
     }
@@ -70,13 +70,13 @@ pub(crate) fn builder(
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn publish_resolve(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let a = builder(&relay, &testnet, networks).build().unwrap();
+    let a = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
 
@@ -87,7 +87,7 @@ async fn publish_resolve(#[case] networks: Networks) {
 
     a.publish(&signed_packet).await.unwrap();
 
-    let b = builder(&relay, &testnet, networks).build().unwrap();
+    let b = builder(&gateway, &testnet, networks).build().unwrap();
 
     let resolved = b
         .resolve(&keypair.public_key(), ResolvePolicy::CacheFirst)
@@ -106,13 +106,13 @@ async fn publish_resolve(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn client_send(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let a = builder(&relay, &testnet, networks).build().unwrap();
+    let a = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
 
@@ -123,7 +123,7 @@ async fn client_send(#[case] networks: Networks) {
 
     a.publish(&signed_packet).await.unwrap();
 
-    let b = builder(&relay, &testnet, networks).build().unwrap();
+    let b = builder(&gateway, &testnet, networks).build().unwrap();
 
     tokio::spawn(async move {
         let resolved = b
@@ -146,13 +146,13 @@ async fn client_send(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn return_expired_packet_fallback(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks)
+    let client = builder(&gateway, &testnet, networks)
         .maximum_ttl(0)
         .build()
         .unwrap();
@@ -185,14 +185,14 @@ async fn return_expired_packet_fallback(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn cache_first_rejects_network_packet_older_than_expired_cache(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let publisher = builder(&relay, &testnet, networks).build().unwrap();
-    let resolver = builder(&relay, &testnet, networks)
+    let publisher = builder(&gateway, &testnet, networks).build().unwrap();
+    let resolver = builder(&gateway, &testnet, networks)
         .maximum_ttl(0)
         .build()
         .unwrap();
@@ -232,14 +232,14 @@ async fn cache_first_rejects_network_packet_older_than_expired_cache(#[case] net
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn network_only_ignores_newer_local_cache(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let publisher = builder(&relay, &testnet, networks).build().unwrap();
-    let resolver = builder(&relay, &testnet, networks).build().unwrap();
+    let publisher = builder(&gateway, &testnet, networks).build().unwrap();
+    let resolver = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
     let signed_packet_builder =
@@ -271,20 +271,20 @@ async fn network_only_ignores_newer_local_cache(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn ttl_0_test(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks)
+    let client = builder(&gateway, &testnet, networks)
         .maximum_ttl(0)
         .build()
         .unwrap();
 
     let keypair = Keypair::random();
     let signed_packet = SignedPacket::builder()
-        // Include sub-second precision to exercise relay cache bounds.
+        // Include sub-second precision to exercise gateway cache bounds.
         .timestamp(Timestamp::parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT").unwrap() + 500_000)
         .txt("foo".try_into().unwrap(), "bar".try_into().unwrap(), 30)
         .sign(&keypair)
@@ -312,13 +312,13 @@ async fn ttl_0_test(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn not_found(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks).build().unwrap();
+    let client = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
 
@@ -341,13 +341,13 @@ fn no_network() {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn repeated_publish_query(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks).build().unwrap();
+    let client = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
     let signed_packet = SignedPacket::builder()
@@ -360,18 +360,18 @@ async fn repeated_publish_query(#[case] networks: Networks) {
     client.publish(&signed_packet).await.unwrap();
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn relay_publish_waits_past_first_error() {
-    let (failed_relay, successful_relay) = spawn_ordered_publish_relays(
+async fn gateway_publish_waits_past_first_error() {
+    let (failed_gateway, successful_gateway) = spawn_ordered_publish_gateways(
         axum::http::StatusCode::SERVICE_UNAVAILABLE,
         axum::http::StatusCode::NO_CONTENT,
     );
 
     let client = Client::builder()
         .no_default_network()
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[failed_relay, successful_relay])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[failed_gateway, successful_gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -384,15 +384,15 @@ async fn relay_publish_waits_past_first_error() {
     client.publish(&signed_packet).await.unwrap();
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[derive(Clone, Default)]
-struct RelayResponseGate {
+struct GatewayResponseGate {
     wait_for: Option<std::sync::Arc<tokio::sync::Notify>>,
     signal_next: Option<std::sync::Arc<tokio::sync::Notify>>,
 }
 
-#[cfg(feature = "relays")]
-impl RelayResponseGate {
+#[cfg(feature = "gateways")]
+impl GatewayResponseGate {
     async fn wait(&self) {
         if let Some(wait_for) = &self.wait_for {
             wait_for.notified().await;
@@ -406,33 +406,33 @@ impl RelayResponseGate {
     }
 }
 
-#[cfg(feature = "relays")]
-fn ordered_response_gates() -> (RelayResponseGate, RelayResponseGate) {
+#[cfg(feature = "gateways")]
+fn ordered_response_gates() -> (GatewayResponseGate, GatewayResponseGate) {
     let first_response_ready = std::sync::Arc::new(tokio::sync::Notify::new());
 
     (
-        RelayResponseGate {
+        GatewayResponseGate {
             signal_next: Some(first_response_ready.clone()),
-            ..RelayResponseGate::default()
+            ..GatewayResponseGate::default()
         },
-        RelayResponseGate {
+        GatewayResponseGate {
             wait_for: Some(first_response_ready),
-            ..RelayResponseGate::default()
+            ..GatewayResponseGate::default()
         },
     )
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[derive(Clone)]
-struct PacketRelayState {
+struct PacketGatewayState {
     packet: std::sync::Arc<SignedPacket>,
     memento_datetime: Option<Timestamp>,
-    response_gate: RelayResponseGate,
+    response_gate: GatewayResponseGate,
 }
 
-#[cfg(feature = "relays")]
-async fn packet_relay_handler(
-    axum::extract::State(state): axum::extract::State<PacketRelayState>,
+#[cfg(feature = "gateways")]
+async fn packet_gateway_handler(
+    axum::extract::State(state): axum::extract::State<PacketGatewayState>,
 ) -> axum::response::Response {
     state.response_gate.wait().await;
 
@@ -443,51 +443,51 @@ async fn packet_relay_handler(
 
     let response = response
         .header("content-type", "application/octet-stream")
-        .body(axum::body::Body::from(state.packet.to_relay_payload()))
+        .body(axum::body::Body::from(state.packet.to_gateway_payload()))
         .unwrap();
     state.response_gate.signal_next();
     response
 }
 
-#[cfg(feature = "relays")]
-fn spawn_packet_relay(packet: SignedPacket) -> url::Url {
-    spawn_controlled_packet_relay(packet, None, RelayResponseGate::default())
+#[cfg(feature = "gateways")]
+fn spawn_packet_gateway(packet: SignedPacket) -> url::Url {
+    spawn_controlled_packet_gateway(packet, None, GatewayResponseGate::default())
 }
 
-#[cfg(feature = "relays")]
-fn spawn_packet_relay_with_memento(
+#[cfg(feature = "gateways")]
+fn spawn_packet_gateway_with_memento(
     packet: SignedPacket,
     memento_datetime: Option<Timestamp>,
 ) -> url::Url {
-    spawn_controlled_packet_relay(packet, memento_datetime, RelayResponseGate::default())
+    spawn_controlled_packet_gateway(packet, memento_datetime, GatewayResponseGate::default())
 }
 
-#[cfg(feature = "relays")]
-fn spawn_ordered_packet_relays(
+#[cfg(feature = "gateways")]
+fn spawn_ordered_packet_gateways(
     first: (SignedPacket, Option<Timestamp>),
     second: (SignedPacket, Option<Timestamp>),
 ) -> (url::Url, url::Url) {
     let (first_gate, second_gate) = ordered_response_gates();
 
     (
-        spawn_controlled_packet_relay(first.0, first.1, first_gate),
-        spawn_controlled_packet_relay(second.0, second.1, second_gate),
+        spawn_controlled_packet_gateway(first.0, first.1, first_gate),
+        spawn_controlled_packet_gateway(second.0, second.1, second_gate),
     )
 }
 
-#[cfg(feature = "relays")]
-fn spawn_controlled_packet_relay(
+#[cfg(feature = "gateways")]
+fn spawn_controlled_packet_gateway(
     packet: SignedPacket,
     memento_datetime: Option<Timestamp>,
-    response_gate: RelayResponseGate,
+    response_gate: GatewayResponseGate,
 ) -> url::Url {
     let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
 
     let app = axum::Router::new()
-        .route("/{key}", axum::routing::get(packet_relay_handler))
-        .with_state(PacketRelayState {
+        .route("/{key}", axum::routing::get(packet_gateway_handler))
+        .with_state(PacketGatewayState {
             packet: std::sync::Arc::new(packet),
             memento_datetime,
             response_gate,
@@ -502,28 +502,28 @@ fn spawn_controlled_packet_relay(
     format!("http://{address}").parse().unwrap()
 }
 
-#[cfg(feature = "relays")]
-fn spawn_publish_relay(status: axum::http::StatusCode) -> url::Url {
-    spawn_controlled_publish_relay(status, RelayResponseGate::default())
+#[cfg(feature = "gateways")]
+fn spawn_publish_gateway(status: axum::http::StatusCode) -> url::Url {
+    spawn_controlled_publish_gateway(status, GatewayResponseGate::default())
 }
 
-#[cfg(feature = "relays")]
-fn spawn_ordered_publish_relays(
+#[cfg(feature = "gateways")]
+fn spawn_ordered_publish_gateways(
     first: axum::http::StatusCode,
     second: axum::http::StatusCode,
 ) -> (url::Url, url::Url) {
     let (first_gate, second_gate) = ordered_response_gates();
 
     (
-        spawn_controlled_publish_relay(first, first_gate),
-        spawn_controlled_publish_relay(second, second_gate),
+        spawn_controlled_publish_gateway(first, first_gate),
+        spawn_controlled_publish_gateway(second, second_gate),
     )
 }
 
-#[cfg(feature = "relays")]
-fn spawn_controlled_publish_relay(
+#[cfg(feature = "gateways")]
+fn spawn_controlled_publish_gateway(
     status: axum::http::StatusCode,
-    response_gate: RelayResponseGate,
+    response_gate: GatewayResponseGate,
 ) -> url::Url {
     let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -555,19 +555,19 @@ fn spawn_controlled_publish_relay(
     format!("http://{address}").parse().unwrap()
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn cache_only_relay_result_is_cached() {
+async fn cache_only_gateway_result_is_cached() {
     let keypair = Keypair::random();
     let packet = SignedPacket::builder()
         .txt("foo".try_into().unwrap(), "bar".try_into().unwrap(), 30)
         .sign(&keypair)
         .unwrap();
-    let relay = spawn_packet_relay(packet.clone());
+    let gateway = spawn_packet_gateway(packet.clone());
     let client = Client::builder()
         .no_default_network()
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[relay])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -586,9 +586,9 @@ async fn cache_only_relay_result_is_cached() {
     assert_eq!(cached.as_bytes(), packet.as_bytes());
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn relay_most_recent_resolve_aggregates_all_relays() {
+async fn gateway_most_recent_resolve_aggregates_all_gateways() {
     let keypair = Keypair::random();
 
     let older = SignedPacket::builder()
@@ -602,13 +602,13 @@ async fn relay_most_recent_resolve_aggregates_all_relays() {
         .sign(&keypair)
         .unwrap();
 
-    let (older_relay, newer_relay) =
-        spawn_ordered_packet_relays((older, None), (newer.clone(), None));
+    let (older_gateway, newer_gateway) =
+        spawn_ordered_packet_gateways((older, None), (newer.clone(), None));
 
     let client = Client::builder()
         .no_default_network()
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[older_relay, newer_relay])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[older_gateway, newer_gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -622,9 +622,9 @@ async fn relay_most_recent_resolve_aggregates_all_relays() {
     assert_eq!(resolved.as_bytes(), newer.as_bytes());
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn cache_first_waits_for_relay_packet_above_cache_floor() {
+async fn cache_first_waits_for_gateway_packet_above_cache_floor() {
     let keypair = Keypair::random();
     let first = SignedPacket::builder()
         .txt("foo".try_into().unwrap(), "first".try_into().unwrap(), 30)
@@ -647,13 +647,13 @@ async fn cache_first_waits_for_relay_packet_above_cache_floor() {
         .sign(&keypair)
         .unwrap();
 
-    let (below_floor_relay, above_floor_relay) =
-        spawn_ordered_packet_relays((below_floor, None), (above_floor.clone(), None));
+    let (below_floor_gateway, above_floor_gateway) =
+        spawn_ordered_packet_gateways((below_floor, None), (above_floor.clone(), None));
     let client = Client::builder()
         .no_default_network()
         .maximum_ttl(30)
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[below_floor_relay, above_floor_relay])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[below_floor_gateway, above_floor_gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -671,9 +671,9 @@ async fn cache_first_waits_for_relay_packet_above_cache_floor() {
     assert_eq!(resolved.as_bytes(), above_floor.as_bytes());
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn cache_first_caches_newer_expired_relay_packet() {
+async fn cache_first_caches_newer_expired_gateway_packet() {
     let keypair = Keypair::random();
     let mut cached = SignedPacket::builder()
         .txt("foo".try_into().unwrap(), "cached".try_into().unwrap(), 30)
@@ -687,12 +687,12 @@ async fn cache_first_caches_newer_expired_relay_packet() {
         .unwrap();
     let last_seen = Timestamp::parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT").unwrap();
     cached.set_last_seen(&(last_seen - 60 * 1_000_000_u64));
-    let relay = spawn_packet_relay_with_memento(packet.clone(), Some(last_seen));
+    let gateway = spawn_packet_gateway_with_memento(packet.clone(), Some(last_seen));
     let client = Client::builder()
         .no_default_network()
         .maximum_ttl(30)
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[relay])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -715,9 +715,9 @@ async fn cache_first_caches_newer_expired_relay_packet() {
     assert_eq!(cached.last_seen(), &last_seen);
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn cache_first_waits_for_fresh_relay_after_expired_response() {
+async fn cache_first_waits_for_fresh_gateway_after_expired_response() {
     let keypair = Keypair::random();
     let mut cached = SignedPacket::builder()
         .txt("foo".try_into().unwrap(), "cached".try_into().unwrap(), 30)
@@ -736,13 +736,13 @@ async fn cache_first_waits_for_fresh_relay_after_expired_response() {
         .unwrap();
     let expired_last_seen = Timestamp::parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT").unwrap();
     cached.set_last_seen(&(expired_last_seen - 60 * 1_000_000_u64));
-    let (expired_relay, fresh_relay) =
-        spawn_ordered_packet_relays((expired, Some(expired_last_seen)), (fresh.clone(), None));
+    let (expired_gateway, fresh_gateway) =
+        spawn_ordered_packet_gateways((expired, Some(expired_last_seen)), (fresh.clone(), None));
     let client = Client::builder()
         .no_default_network()
         .maximum_ttl(30)
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[expired_relay, fresh_relay])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[expired_gateway, fresh_gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -769,14 +769,14 @@ async fn cache_first_waits_for_fresh_relay_after_expired_response() {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn concurrent_resolve(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let a = builder(&relay, &testnet, networks).build().unwrap();
-    let b = builder(&relay, &testnet, networks).build().unwrap();
+    let a = builder(&gateway, &testnet, networks).build().unwrap();
+    let b = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
     let signed_packet = SignedPacket::builder()
@@ -808,13 +808,13 @@ async fn concurrent_resolve(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn concurrent_publish_same_packet(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks).build().unwrap();
+    let client = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
     let signed_packet = SignedPacket::builder()
@@ -841,13 +841,13 @@ async fn concurrent_publish_same_packet(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn concurrent_publish_of_different_packets(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks).build().unwrap();
+    let client = builder(&gateway, &testnet, networks).build().unwrap();
 
     let mut handles = vec![];
 
@@ -889,13 +889,13 @@ async fn concurrent_publish_of_different_packets(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn conflict_302(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(10).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let client = builder(&relay, &testnet, networks).build().unwrap();
+    let client = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
 
@@ -924,17 +924,17 @@ async fn conflict_302(#[case] networks: Networks) {
     ));
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn relay_publish_rejects_conflicting_relay_quorum() {
-    let success = spawn_publish_relay(axum::http::StatusCode::NO_CONTENT);
-    let conflict1 = spawn_publish_relay(axum::http::StatusCode::CONFLICT);
-    let conflict2 = spawn_publish_relay(axum::http::StatusCode::CONFLICT);
+async fn gateway_publish_rejects_conflicting_gateway_quorum() {
+    let success = spawn_publish_gateway(axum::http::StatusCode::NO_CONTENT);
+    let conflict1 = spawn_publish_gateway(axum::http::StatusCode::CONFLICT);
+    let conflict2 = spawn_publish_gateway(axum::http::StatusCode::CONFLICT);
 
     let client = Client::builder()
         .no_default_network()
-        .relay_request_timeout(Duration::from_secs(1))
-        .relays(&[success, conflict1, conflict2])
+        .gateway_request_timeout(Duration::from_secs(1))
+        .gateways(&[success, conflict1, conflict2])
         .unwrap()
         .build()
         .unwrap();
@@ -947,11 +947,11 @@ async fn relay_publish_rejects_conflicting_relay_quorum() {
     ));
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn combined_publish_does_not_mask_relay_concurrency_error() {
+async fn combined_publish_does_not_mask_gateway_concurrency_error() {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = spawn_publish_relay(axum::http::StatusCode::CONFLICT);
+    let gateway = spawn_publish_gateway(axum::http::StatusCode::CONFLICT);
 
     let client = Client::builder()
         .no_default_network()
@@ -961,8 +961,8 @@ async fn combined_publish_does_not_mask_relay_concurrency_error() {
             config
         })
         .dht_request_timeout(Duration::from_millis(200))
-        .relay_request_timeout(Duration::from_millis(200))
-        .relays(&[relay])
+        .gateway_request_timeout(Duration::from_millis(200))
+        .gateways(&[gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -975,11 +975,11 @@ async fn combined_publish_does_not_mask_relay_concurrency_error() {
     ));
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
-async fn combined_publish_does_not_mask_dht_not_most_recent_after_relay_success() {
+async fn combined_publish_does_not_mask_dht_not_most_recent_after_gateway_success() {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = spawn_publish_relay(axum::http::StatusCode::NO_CONTENT);
+    let gateway = spawn_publish_gateway(axum::http::StatusCode::NO_CONTENT);
 
     let dht_client = Client::builder()
         .no_default_network()
@@ -1000,8 +1000,8 @@ async fn combined_publish_does_not_mask_dht_not_most_recent_after_relay_success(
             config
         })
         .dht_request_timeout(Duration::from_millis(200))
-        .relay_request_timeout(Duration::from_millis(200))
-        .relays(&[relay])
+        .gateway_request_timeout(Duration::from_millis(200))
+        .gateways(&[gateway])
         .unwrap()
         .build()
         .unwrap();
@@ -1030,19 +1030,19 @@ async fn combined_publish_does_not_mask_dht_not_most_recent_after_relay_success(
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[test]
 fn no_tokio(#[case] networks: Networks) {
     futures_lite::future::block_on(async {
-        let (relay, testnet) = async_compat::Compat::new(async {
+        let (gateway, testnet) = async_compat::Compat::new(async {
             let testnet = mainline::Testnet::new(5).unwrap();
-            let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+            let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-            (relay, testnet)
+            (gateway, testnet)
         })
         .await;
 
-        let a = builder(&relay, &testnet, networks).build().unwrap();
+        let a = builder(&gateway, &testnet, networks).build().unwrap();
 
         let keypair = Keypair::random();
 
@@ -1053,7 +1053,7 @@ fn no_tokio(#[case] networks: Networks) {
 
         a.publish(&signed_packet).await.unwrap();
 
-        let b = builder(&relay, &testnet, networks).build().unwrap();
+        let b = builder(&gateway, &testnet, networks).build().unwrap();
 
         let resolved = b
             .resolve(&keypair.public_key(), ResolvePolicy::CacheFirst)
@@ -1073,13 +1073,13 @@ fn no_tokio(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn zero_cache_size(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let a = builder(&relay, &testnet, networks).build().unwrap();
+    let a = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
 
@@ -1087,7 +1087,7 @@ async fn zero_cache_size(#[case] networks: Networks) {
 
     a.publish(&signed_packet).await.unwrap();
 
-    let b = builder(&relay, &testnet, networks)
+    let b = builder(&gateway, &testnet, networks)
         .cache_size(0)
         .build()
         .unwrap();
@@ -1101,13 +1101,13 @@ async fn zero_cache_size(#[case] networks: Networks) {
 
 // #[rstest]
 // #[case::combined_networks(Networks::Combined)]
-// #[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+// #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 // #[tokio::test]
 // async fn clear_inflight_requests(#[case] networks: Networks) {
 //     let testnet = mainline::Testnet::new(5).unwrap();
-//     let relay = Relay::run_test(&testnet).await.unwrap();
+//     let gateway = Gateway::run_test(&testnet).await.unwrap();
 //
-//     let client = builder(&relay, &testnet, networks).build().unwrap();
+//     let client = builder(&gateway, &testnet, networks).build().unwrap();
 //
 //     let keypair = Keypair::random();
 //
@@ -1131,13 +1131,13 @@ async fn zero_cache_size(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
-    let a = builder(&relay, &testnet, networks).build().unwrap();
+    let a = builder(&gateway, &testnet, networks).build().unwrap();
 
     let keypair = Keypair::random();
 
@@ -1148,7 +1148,7 @@ async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
 
     a.publish(&signed_packet).await.unwrap();
 
-    let b = builder(&relay, &testnet, networks)
+    let b = builder(&gateway, &testnet, networks)
         .cache_size(0)
         .build()
         .unwrap();
@@ -1163,11 +1163,11 @@ async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
 #[rstest]
 #[case::dht(Networks::Dht)]
 #[case::combined_networks(Networks::Combined)]
-#[cfg_attr(feature = "relays", case::relays(Networks::Relays))]
+#[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn republish_after_resolve(#[case] networks: Networks) {
     let testnet = mainline::Testnet::new(5).unwrap();
-    let relay = Relay::run_test(&testnet.bootstrap).await.unwrap();
+    let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let keypair = Keypair::random();
     let signed_packet = SignedPacket::builder()
@@ -1175,7 +1175,7 @@ async fn republish_after_resolve(#[case] networks: Networks) {
         .sign(&keypair)
         .unwrap();
 
-    let client = builder(&relay, &testnet, networks).build().unwrap();
+    let client = builder(&gateway, &testnet, networks).build().unwrap();
 
     client.publish(&signed_packet).await.unwrap();
 
@@ -1192,16 +1192,16 @@ async fn republish_after_resolve(#[case] networks: Networks) {
     client.publish(&new_packet).await.unwrap();
 }
 
-#[cfg(feature = "relays")]
+#[cfg(feature = "gateways")]
 #[tokio::test]
 async fn discard_cache_with_zero_capacity() {
     use std::net::ToSocketAddrs;
 
     let testnet = mainline::Testnet::new(2).unwrap();
 
-    // Create relay
+    // Create gateway
     let storage = std::env::temp_dir().join(Timestamp::now().to_string());
-    let mut builder = pakrr_relay::Relay::builder();
+    let mut builder = pakrr_gateway::Gateway::builder();
     builder
         .disable_rate_limiter()
         .cache_size(0) // Comment this line out and it works
@@ -1223,12 +1223,12 @@ async fn discard_cache_with_zero_capacity() {
             config.bind_address = Some(Ipv4Addr::LOCALHOST);
             config
         });
-    let relay = unsafe { builder.run().await.unwrap() };
-    let relay_url = relay.local_url();
+    let gateway = unsafe { builder.run().await.unwrap() };
+    let gateway_url = gateway.local_url();
 
     let keypair = Keypair::random();
 
-    // Publish packet on the DHT without using the relay.
+    // Publish packet on the DHT without using the gateway.
     let client = Client::builder()
         .no_default_network()
         .bootstrap(&testnet.bootstrap)
@@ -1249,10 +1249,10 @@ async fn discard_cache_with_zero_capacity() {
         .unwrap();
     client.publish(&signed_packet).await.unwrap();
 
-    // Resolve packet with only the relay, no DHT
+    // Resolve packet with only the gateway, no DHT
     let client = Client::builder()
         .no_default_network()
-        .relays(&[relay_url])
+        .gateways(&[gateway_url])
         .unwrap()
         .build()
         .unwrap();
@@ -1264,7 +1264,7 @@ async fn discard_cache_with_zero_capacity() {
 }
 
 #[tokio::test]
-async fn regression_relay_timeout_stack_overflow() {
+async fn regression_gateway_timeout_stack_overflow() {
     let host: crate::dns::Name = "example.com".try_into().unwrap();
     let svcb = SVCB::new(0, host);
     let signed_packet_builder =
@@ -1272,7 +1272,7 @@ async fn regression_relay_timeout_stack_overflow() {
 
     let client = Client::builder()
         .no_dht()
-        .relay_request_timeout(Duration::from_millis(100))
+        .gateway_request_timeout(Duration::from_millis(100))
         .build()
         .unwrap();
 

@@ -1,4 +1,4 @@
-//! This example shows how to resolve [ResourceRecord]s through DHT, relays, or both.
+//! This example shows how to resolve [ResourceRecord]s through DHT, gateways, or both.
 //!
 //! run this example from the project root:
 //!     $ cargo run --example resolve <npub encoded key>
@@ -12,18 +12,18 @@ use std::time::Instant;
 struct Cli {
     /// Pakrr public key (npub encoded) or a url where the TLD is a Pakrr key.
     public_key: String,
-    /// Resolve from DHT only, Relays only, or default to both.
+    /// Resolve from DHT only, Gateways only, or default to both.
     #[arg(value_enum)]
     mode: Option<Mode>,
-    /// List of relays (valid if mode is 'relays' or 'both')
+    /// List of gateways (valid if mode is 'gateways' or 'both')
     #[arg(requires = "mode")]
-    relays: Option<Vec<String>>,
+    gateways: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, ValueEnum)]
 enum Mode {
     Dht,
-    Relays,
+    Gateways,
     Both,
 }
 
@@ -43,14 +43,14 @@ async fn main() -> anyhow::Result<()> {
 
     let mut builder = Client::builder();
 
-    if let Some(relays) = cli.relays {
-        builder.relays(&relays).unwrap();
+    if let Some(gateways) = cli.gateways {
+        builder.gateways(&gateways).unwrap();
     }
     match cli.mode.unwrap_or(Mode::Both) {
         Mode::Dht => {
-            builder.no_relays();
+            builder.no_gateways();
         }
-        Mode::Relays => {
+        Mode::Gateways => {
             builder.no_dht();
         }
         Mode::Both => (),

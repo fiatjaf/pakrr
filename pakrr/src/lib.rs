@@ -19,20 +19,20 @@ mod client;
 pub mod dht;
 #[cfg(client)]
 pub mod extra;
-#[cfg(relays)]
-pub mod relay_client;
+#[cfg(gateways)]
+pub mod gateway_client;
 pub mod types;
 
 /// Default minimum TTL: 5 minutes.
 pub const DEFAULT_MINIMUM_TTL: u32 = 300;
 /// Default maximum TTL: 24 hours.
 pub const DEFAULT_MAXIMUM_TTL: u32 = 24 * 60 * 60;
-/// Default [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
-pub const DEFAULT_RELAYS: [&str; 2] = ["https://pkarr.pubky.app", "https://pkarr.pubky.org"];
-/// Relay response header carrying the mutable item sequence number when the
+/// Default [Gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
+pub const DEFAULT_GATEWAYS: [&str; 2] = ["https://pakrr.pubky.app", "https://pakrr.pubky.org"];
+/// Gateway response header carrying the mutable item sequence number when the
 /// DHT has a newer mutable item that is not a valid signed packet for a key.
 pub const PAKRR_INVALID_SIGNED_PACKET_SEQ: &str = "Pakrr-Invalid-Signed-Packet-Seq";
-/// Relay response header carrying the number of DHT nodes that acknowledged
+/// Gateway response header carrying the number of DHT nodes that acknowledged
 /// storing a published packet.
 pub const PAKRR_DHT_STORED_NODES: &str = "Pakrr-Dht-Stored-Nodes";
 #[cfg(feature = "__client")]
@@ -47,7 +47,7 @@ pub use client::builder::DEFAULT_REQUEST_TIMEOUT;
 pub use client::cache::{Cache, CacheKey, InMemoryCache};
 #[cfg(client)]
 pub use client::{
-    builder::{DEFAULT_DHT_REQUEST_TIMEOUT, DEFAULT_RELAY_REQUEST_TIMEOUT},
+    builder::{DEFAULT_DHT_REQUEST_TIMEOUT, DEFAULT_GATEWAY_REQUEST_TIMEOUT},
     Client, ClientBuilder,
 };
 pub use types::*;
@@ -61,8 +61,8 @@ pub mod errors {
 
     pub use super::types::errors::*;
 
-    #[cfg(relays)]
-    pub use super::client::InvalidRelayUrl;
+    #[cfg(gateways)]
+    pub use super::client::InvalidGatewayUrl;
     #[cfg(client)]
     pub use super::client::{BuildError, PublishError, ResolveError};
 }
