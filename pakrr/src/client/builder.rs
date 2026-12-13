@@ -43,7 +43,7 @@ pub(crate) struct Config {
     #[cfg(dht)]
     pub dht: Option<DhtConfig>,
 
-    /// Pkarr [relay](https://github.com/pubky/pkarr/blob/main/design/relays.md) URLs.
+    /// Pakrr [relay](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) URLs.
     #[cfg(relays)]
     pub relays: Option<Vec<Url>>,
     /// Custom HTTP client used for relay requests.
@@ -128,7 +128,7 @@ pub struct ClientBuilder(Config);
 impl ClientBuilder {
     /// Similar to a crate's `--no-default-features` option, this method removes the
     /// default [`Self::bootstrap`] and [`Self::relays`], effectively disabling both
-    /// the DHT and [relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
+    /// the DHT and [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
     ///
     /// Use [`Self::relays`] to configure custom relays.
     ///
@@ -205,7 +205,7 @@ impl ClientBuilder {
         self
     }
 
-    /// Set a custom set of [relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
+    /// Set a custom set of [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
     ///
     /// If you want to disable relays, use [`Self::no_relays`] instead.
     ///
@@ -341,7 +341,7 @@ impl ClientBuilder {
     }
 
     #[cfg(feature = "endpoints")]
-    /// Set the maximum recursion depth for [endpoint](https://github.com/pubky/pkarr/blob/main/design/endpoints.md) resolution.
+    /// Set the maximum recursion depth for [endpoint](https://github.com/fiatjaf/pakrr/blob/main/design/endpoints.md) resolution.
     ///
     /// Similar to BIND 9's [option](https://bind9.readthedocs.io/en/latest/reference.html#namedconf-statement-max-recursion-depth).
     ///

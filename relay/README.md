@@ -1,19 +1,23 @@
-# Pkarr Relay
+# Pakrr Relay
 
-The `pkarr-relay` binary is an HTTP gateway and cache for publishing and
-resolving Pkarr packets through the masterline DHT. See
-[how Pkarr relays work](../design/relays.md).
+Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
+secp256k1 (BIP340 x-only) keys and the
+[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+
+The `pakrr-relay` binary is an HTTP gateway and cache for publishing and
+resolving Pakrr packets through the masterline DHT. See
+[how Pakrr relays work](../design/relays.md).
 
 ## Installation
 
 ```bash
-cargo install pkarr-relay
+cargo install pakrr-relay
 ```
 
 From a source checkout, inspect all CLI options with:
 
 ```bash
-cargo run -p pkarr-relay -- --help
+cargo run -p pakrr-relay -- --help
 ```
 
 ## Running the Relay
@@ -21,7 +25,7 @@ cargo run -p pkarr-relay -- --help
 Run with defaults:
 
 ```bash
-pkarr-relay
+pakrr-relay
 ```
 
 By default, the HTTP server binds to `0.0.0.0:8080`, which exposes it on all
@@ -34,7 +38,7 @@ Copy and edit the bundled
 [example configuration](./src/config.example.toml), then pass its path:
 
 ```bash
-pkarr-relay --config ./config.toml
+pakrr-relay --config ./config.toml
 ```
 
 Without `cache.path`, the relay creates a new cache in a temporary directory on
@@ -46,5 +50,5 @@ configuration behind a reverse proxy or Cloudflare Tunnel, see
 Configure logging with a tracing filter:
 
 ```bash
-pkarr-relay --tracing-env-filter pkarr_relay=debug,tower_http=debug
+pakrr-relay --tracing-env-filter pakrr_relay=debug,tower_http=debug
 ```

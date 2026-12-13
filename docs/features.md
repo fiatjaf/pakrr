@@ -1,6 +1,6 @@
-# Pkarr Features Reference
+# Pakrr Features Reference
 
-Pkarr uses Cargo feature flags to customize functionality for different use cases.
+Pakrr uses Cargo feature flags to customize functionality for different use cases.
 
 ## Default Features
 
@@ -8,7 +8,7 @@ With a basic dependency declaration, you get the `full-client` feature:
 
 ```toml
 [dependencies]
-pkarr = "7"
+pakrr = "7"
 ```
 
 This includes both DHT and relay support, suitable for most server applications.
@@ -21,7 +21,7 @@ secp256k1 key utilities for identity management are always available, including
 when default features are disabled.
 
 ```toml
-pkarr = { version = "7", default-features = false }
+pakrr = { version = "7", default-features = false }
 ```
 
 Provides:
@@ -35,7 +35,7 @@ Provides:
 DNS packet signing and verification.
 
 ```toml
-pkarr = { version = "7", default-features = false, features = ["signed_packet"] }
+pakrr = { version = "7", default-features = false, features = ["signed_packet"] }
 ```
 
 Provides:
@@ -48,7 +48,7 @@ Provides:
 Direct Mainline DHT access for publishing and resolving records.
 
 ```toml
-pkarr = { version = "7", default-features = false, features = ["dht"] }
+pakrr = { version = "7", default-features = false, features = ["dht"] }
 ```
 
 **Not available in WASM environments.**
@@ -58,7 +58,7 @@ pkarr = { version = "7", default-features = false, features = ["dht"] }
 HTTP relay support for environments without direct DHT access.
 
 ```toml
-pkarr = { version = "7", default-features = false, features = ["relays"] }
+pakrr = { version = "7", default-features = false, features = ["relays"] }
 ```
 
 **Required for WASM/browser applications.**
@@ -68,7 +68,7 @@ pkarr = { version = "7", default-features = false, features = ["relays"] }
 Both DHT and relay support combined.
 
 ```toml
-pkarr = "7"  # Equivalent to features = ["full-client"]
+pakrr = "7"  # Equivalent to features = ["full-client"]
 ```
 
 ## Extra Features
@@ -77,9 +77,9 @@ pkarr = "7"  # Equivalent to features = ["full-client"]
 
 RFC 9460 HTTPS/SVCB service discovery for resolving service endpoints.
 
-This feature enables URLs like `https://<pkarr-key>` by implementing the full
+This feature enables URLs like `https://<pakrr-key>` by implementing the full
 [endpoints resolution algorithm](../design/endpoints.md). It recursively
-interprets and resolves SVCB records - when a target points to another Pkarr
+interprets and resolves SVCB records - when a target points to another Pakrr
 key, it fetches that packet and continues resolution. Records are sorted by
 priority for failover and shuffled within priority levels for load balancing.
 
@@ -87,7 +87,7 @@ Returns an async `Stream` of endpoints. Downstream applications need `futures-li
 (or equivalent) to consume the stream with `.next()` and `StreamExt`.
 
 ```toml
-pkarr = { version = "7", features = ["endpoints"] }
+pakrr = { version = "7", features = ["endpoints"] }
 ```
 
 ### `lmdb-cache`
@@ -95,10 +95,10 @@ pkarr = { version = "7", features = ["endpoints"] }
 Persistent LMDB cache backend for the client.
 
 ```toml
-pkarr = { version = "7", features = ["lmdb-cache"] }
+pakrr = { version = "7", features = ["lmdb-cache"] }
 ```
 
-This feature makes `pkarr::extra::lmdb_cache::LmdbCache` available. It does not
+This feature makes `pakrr::extra::lmdb_cache::LmdbCache` available. It does not
 change the client's default in-memory cache; create an `LmdbCache` and pass it
 to `ClientBuilder::cache()` to use it.
 
@@ -107,15 +107,15 @@ to `ClientBuilder::cache()` to use it.
 Implement `reqwest::dns::Resolve` trait for the Client. Enables `endpoints`.
 
 ```toml
-pkarr = { version = "7", features = ["reqwest-resolve"] }
+pakrr = { version = "7", features = ["reqwest-resolve"] }
 ```
 
 ### `reqwest-builder`
 
-Create a `reqwest::ClientBuilder` from the Pkarr Client. Enables `reqwest-resolve`.
+Create a `reqwest::ClientBuilder` from the Pakrr Client. Enables `reqwest-resolve`.
 
 ```toml
-pkarr = { version = "7", features = ["reqwest-builder"] }
+pakrr = { version = "7", features = ["reqwest-builder"] }
 ```
 
 ## Feature Combinations
@@ -127,7 +127,7 @@ and `reqwest-builder`; `reqwest-builder` enables `reqwest-resolve` and
 `endpoints`.
 
 ```toml
-pkarr = { version = "7", features = ["extra"] }
+pakrr = { version = "7", features = ["extra"] }
 ```
 
 ### `full`
@@ -135,7 +135,7 @@ pkarr = { version = "7", features = ["extra"] }
 Everything: `full-client` + `extra`.
 
 ```toml
-pkarr = { version = "7", features = ["full"] }
+pakrr = { version = "7", features = ["full"] }
 ```
 
 ## Decision Guide
@@ -166,15 +166,15 @@ pkarr = { version = "7", features = ["full"] }
 
 **Smallest footprint (key utilities only):**
 ```toml
-pkarr = { version = "7", default-features = false }
+pakrr = { version = "7", default-features = false }
 ```
 
 **WASM browser client:**
 ```toml
-pkarr = { version = "7", default-features = false, features = ["relays"] }
+pakrr = { version = "7", default-features = false, features = ["relays"] }
 ```
 
 **Server with persistence:**
 ```toml
-pkarr = { version = "7", features = ["lmdb-cache"] }
+pakrr = { version = "7", features = ["lmdb-cache"] }
 ```

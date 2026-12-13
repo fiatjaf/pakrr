@@ -1,5 +1,5 @@
 /**
- * Comprehensive Test Runner for Pkarr WASM
+ * Comprehensive Test Runner for Pakrr WASM
  * 
  * Runs all test suites in order with comprehensive reporting
  */

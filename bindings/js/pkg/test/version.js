@@ -4,17 +4,17 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "pkarr-version-"));
+const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "pakrr-version-"));
 try {
-  fs.mkdirSync(path.join(workspace, "pkarr/src"), { recursive: true });
+  fs.mkdirSync(path.join(workspace, "pakrr/src"), { recursive: true });
   fs.mkdirSync(path.join(workspace, "bindings/js/src/bin"), { recursive: true });
   fs.mkdirSync(path.join(workspace, "bindings/js/pkg"), { recursive: true });
   fs.writeFileSync(path.join(workspace, "Cargo.toml"),
-    '[workspace]\nmembers = ["pkarr"]\nresolver = "2"\n' +
+    '[workspace]\nmembers = ["pakrr"]\nresolver = "2"\n' +
     '[workspace.package]\nversion = "10.0.0-beta.1"\n');
-  fs.writeFileSync(path.join(workspace, "pkarr/Cargo.toml"),
-    '[package]\nname = "pkarr"\nversion.workspace = true\nedition = "2021"\n');
-  fs.writeFileSync(path.join(workspace, "pkarr/src/lib.rs"), "");
+  fs.writeFileSync(path.join(workspace, "pakrr/Cargo.toml"),
+    '[package]\nname = "pakrr"\nversion.workspace = true\nedition = "2021"\n');
+  fs.writeFileSync(path.join(workspace, "pakrr/src/lib.rs"), "");
   const manifest = path.join(workspace, "bindings/js/pkg/package.json");
   fs.writeFileSync(manifest, '{"name":"example","version":"1.0.0"}\n');
   const script = path.join(workspace, "bindings/js/src/bin/sync-version.mjs");

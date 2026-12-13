@@ -1,6 +1,6 @@
 # Release Guide
 
-This document describes the release process for the pkarr
+This document describes the release process for the pakrr
 repository. All packages follow [Semantic Versioning][semver].
 
 [semver]: https://semver.org/
@@ -9,14 +9,14 @@ repository. All packages follow [Semantic Versioning][semver].
 
 | Package              | Location                     | Registry   |
 | -------------------- | ---------------------------- | ---------- |
-| `pkarr`              | `pkarr/Cargo.toml`          | crates.io  |
-| `pkarr-relay`        | `relay/Cargo.toml`          | crates.io  |
+| `pakrr`              | `pakrr/Cargo.toml`          | crates.io  |
+| `pakrr-relay`        | `relay/Cargo.toml`          | crates.io  |
 | `@synonymdev/pkarr`  | `bindings/js/pkg/package.json` | npm     |
 
-`pkarr` is the primary crate. A single GitHub release publishes all three
-packages. The npm package uses the same version as `pkarr`, while
-`pkarr-relay` is versioned independently. A major relay release can ship
-alongside a patch release of `pkarr`.
+`pakrr` is the primary crate. A single GitHub release publishes all three
+packages. The npm package uses the same version as `pakrr`, while
+`pakrr-relay` is versioned independently. A major relay release can ship
+alongside a patch release of `pakrr`.
 
 ## Semantic Versioning
 
@@ -31,11 +31,11 @@ allowed for early testing on npm or crates.io.
 
 ## Files to Update
 
-1. **`pkarr/Cargo.toml`** -- bump `version`. The GitHub tag must match this
+1. **`pakrr/Cargo.toml`** -- bump `version`. The GitHub tag must match this
    version.
 2. **`relay/Cargo.toml`** -- bump its independent `version` and update its
-   `pkarr` dependency requirement to the new `pkarr` version.
-3. **`bindings/js/pkg/package.json`** -- set `version` to the new `pkarr`
+   `pakrr` dependency requirement to the new `pakrr` version.
+3. **`bindings/js/pkg/package.json`** -- set `version` to the new `pakrr`
    version.
 
 ### Lock file
@@ -53,8 +53,8 @@ packages correctly **before** opening the PR.
 
 ```sh
 # Rust crates
-cargo publish -p pkarr --dry-run
-cargo publish -p pkarr-relay --dry-run
+cargo publish -p pakrr --dry-run
+cargo publish -p pakrr-relay --dry-run
 
 # JS bindings
 cd bindings/js/pkg && npm run build
@@ -81,8 +81,8 @@ Get the PR reviewed and merge it into `main`.
 ### 4. Create a GitHub release (and tag)
 
 Create the release on the GitHub website -- this also creates the git tag in
-one step. The tag matches the `pkarr` and npm versions. For example, `v8.0.2`
-can publish `pkarr` 8.0.2, `pkarr-relay` 3.0.0, and `@synonymdev/pkarr` 8.0.2.
+one step. The tag matches the `pakrr` and npm versions. For example, `v8.0.2`
+can publish `pakrr` 8.0.2, `pakrr-relay` 3.0.0, and `@synonymdev/pkarr` 8.0.2.
 
 1. Go to **Releases > Draft a new release**.
 2. Click **Choose a tag**, type `v8.0.2`, and select
@@ -100,18 +100,18 @@ to the GitHub release. The release notes list each package version.
 
 ### 5. Publish packages
 
-The release workflow publishes `pkarr` before `pkarr-relay` so the relay's
+The release workflow publishes `pakrr` before `pakrr-relay` so the relay's
 dependency is available on crates.io. It also builds and publishes the npm
 package with provenance. Stable npm versions use the `latest` dist-tag;
 prereleases use `next`. The relay Docker image uses the GitHub release tag; the
 release notes identify the relay crate version.
 
-Before the first automated release, configure trusted publishing for the `pkarr`
-and `pkarr-relay` crates on crates.io and for `@synonymdev/pkarr` on npm. Each
+Before the first automated release, configure trusted publishing for the `pakrr`
+and `pakrr-relay` crates on crates.io and for `@synonymdev/pkarr` on npm. Each
 publisher must trust `.github/workflows/release.yml` in this repository.
 
 The macOS builds use the private GHCR images listed in `Cross.toml`, shared
-with `pubky-homeserver`. Grant `pubky/pkarr` Actions access to both packages
+with `pubky-homeserver`. Grant `fiatjaf/pakrr` Actions access to both packages
 in their GitHub package settings. For local builds, authenticate to `ghcr.io`
 with an account that can pull these images before running
 `.scripts/build-relay-artifacts.sh`.
@@ -119,10 +119,10 @@ with an account that can pull these images before running
 ## Checklist
 
 ```
-[ ] Version bumped in pkarr/Cargo.toml
+[ ] Version bumped in pakrr/Cargo.toml
 [ ] Version bumped in relay/Cargo.toml
-[ ] Relay's pkarr dependency requirement updated to the new pkarr version
-[ ] bindings/js/pkg/package.json version matches pkarr
+[ ] Relay's pakrr dependency requirement updated to the new pakrr version
+[ ] bindings/js/pkg/package.json version matches pakrr
 [ ] Cargo.lock updated (cargo check)
 [ ] Dry run passed (cargo publish --dry-run, npm build)
 [ ] PR opened, reviewed, and merged

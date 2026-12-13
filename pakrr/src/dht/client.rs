@@ -9,14 +9,14 @@ use crate::{PublicKey, SignedPacket, StoredNodeCount, Timestamp};
 
 use super::{DhtConfig, DhtInfo, PublishError, ResolveError, ResolveOutcome, ResolveResponse};
 
-/// Pkarr DHT client.
+/// Pakrr DHT client.
 #[derive(Clone, Debug)]
 pub struct DhtClient {
     inner: AsyncDht,
 }
 
 impl DhtClient {
-    /// Build a DHT client from pkarr's DHT configuration.
+    /// Build a DHT client from pakrr's DHT configuration.
     pub fn build(config: DhtConfig) -> Result<Self, std::io::Error> {
         let dht = Dht::new(config.into_mainline())?;
         Ok(Self {

@@ -1,8 +1,8 @@
-//! Configuration for Pkarr relay
+//! Configuration for Pakrr relay
 
 use anyhow::{Context, Result};
 use ipnet::IpNet;
-use pkarr::{DEFAULT_MAXIMUM_TTL, DEFAULT_MINIMUM_TTL};
+use pakrr::{DEFAULT_MAXIMUM_TTL, DEFAULT_MINIMUM_TTL};
 use serde::{Deserialize, Serialize};
 use std::{
     net::Ipv4Addr,
@@ -18,7 +18,7 @@ pub const DEFAULT_CACHE_SIZE: usize = 1_000_000;
 pub const DEFAULT_HTTP_PORT: u16 = 8080;
 pub const DEFAULT_HTTP_MAX_CONNECTIONS: usize = 1_024;
 pub const DEFAULT_HTTP_MAX_CONNECTION_AGE_SECONDS: u64 = 5 * 60;
-pub const CACHE_DIR: &str = "pkarr-cache";
+pub const CACHE_DIR: &str = "pakrr-cache";
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct RelayConfig {

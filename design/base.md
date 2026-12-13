@@ -1,10 +1,10 @@
 # Pakrr basic spec
 
-This document specifies the minimum required features for interoperability between Pkarr implementations.
+This document specifies the minimum required features for interoperability between Pakrr implementations.
 
 ## TLD
 
-Pkarr uses [NIP-19 `npub`](https://github.com/nostr-protocol/nips/blob/master/19.md) encoding to turn the 32 bytes of secp256k1 x-only public keys into Top-level domains compatible with DNS and URIs. An `npub` is exactly 63 characters, the maximum length of a DNS label.
+Pakrr uses [NIP-19 `npub`](https://github.com/nostr-protocol/nips/blob/master/19.md) encoding to turn the 32 bytes of secp256k1 x-only public keys into Top-level domains compatible with DNS and URIs. An `npub` is exactly 63 characters, the maximum length of a DNS label.
 
 While a TLD should work with any URI scheme, sometimes printing the encoded public-key alone is lacking context, so it is advisable to add `pk:`;
 ```
@@ -18,7 +18,7 @@ Implementations should be able to parse both `pk:<npub>` and standalone `<npub>`
 
 ### Encoding
 
-The canonical serialization then for Signed Pkarr packet is as follows:
+The canonical serialization then for Signed Pakrr packet is as follows:
 
 ```abnf
 SignedPacket = public-key signature timestamp dns-packet
@@ -40,7 +40,7 @@ should be converted to
 foo.npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq 300 A 104.21.59.30
 ```
 
-Because the TLD in Pkarr is so long, packets should be [compressed](https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.4) when encoded. But implementations should however be able to parse uncompressed packets.
+Because the TLD in Pakrr is so long, packets should be [compressed](https://datatracker.ietf.org/doc/html/rfc1035#section-4.1.4) when encoded. But implementations should however be able to parse uncompressed packets.
 
 ### Signing
 

@@ -6,7 +6,7 @@ use crate::dns;
 /// WASM-compatible wrapper for SignedPacket
 #[wasm_bindgen]
 pub struct SignedPacket {
-    pub(super) inner: pkarr::SignedPacket,
+    pub(super) inner: pakrr::SignedPacket,
 }
 
 #[wasm_bindgen]
@@ -57,7 +57,7 @@ impl SignedPacket {
     pub fn bytes(&self) -> Result<js_sys::Uint8Array, JsValue> {
         let bytes = self.inner.serialize();
 
-        // Validate the serialized size against pkarr specification
+        // Validate the serialized size against pakrr specification
         if bytes.len() > MAX_PACKET_SIZE {
             return Err(ClientError::ValidationError {
                 context: "packet serialization".to_string(),
@@ -80,7 +80,7 @@ impl SignedPacket {
     /// - Direct DNS protocol operations  
     /// - Size analysis of the DNS content
     ///
-    /// Note: This is only the DNS packet part, not the full pkarr format.
+    /// Note: This is only the DNS packet part, not the full pakrr format.
     /// For relay publishing, use the packet directly with `client.publish()`.
     /// For reconstruction, use `bytes()` instead.
     #[wasm_bindgen(js_name = compressedBytes)]
@@ -95,13 +95,13 @@ impl SignedPacket {
     /// * `bytes` - The uncompressed/serialized signed packet bytes (from `bytes()`)
     ///
     /// Note: This method expects uncompressed DNS packet bytes, not the compressed
-    /// pkarr format. Use `packet.bytes()` to get compatible bytes.
+    /// pakrr format. Use `packet.bytes()` to get compatible bytes.
     #[wasm_bindgen(js_name = fromBytes)]
     pub fn from_bytes(bytes: &[u8]) -> Result<SignedPacket, JsValue> {
         Self::validate_bytes(bytes)?;
 
         let signed_packet =
-            pkarr::SignedPacket::deserialize(bytes).map_err(|e| ClientError::ParseError {
+            pakrr::SignedPacket::deserialize(bytes).map_err(|e| ClientError::ParseError {
                 input_type: "signed packet bytes".to_string(),
                 message: e.to_string(),
             })?;
@@ -117,13 +117,13 @@ impl SignedPacket {
     }
 }
 
-impl From<pkarr::SignedPacket> for SignedPacket {
-    fn from(inner: pkarr::SignedPacket) -> Self {
+impl From<pakrr::SignedPacket> for SignedPacket {
+    fn from(inner: pakrr::SignedPacket) -> Self {
         SignedPacket { inner }
     }
 }
 
-impl From<SignedPacket> for pkarr::SignedPacket {
+impl From<SignedPacket> for pakrr::SignedPacket {
     fn from(wrapper: SignedPacket) -> Self {
         wrapper.inner
     }
@@ -141,7 +141,7 @@ impl SignedPacket {
             .into());
         }
 
-        // Check for pkarr specification limit
+        // Check for pakrr specification limit
         if bytes.len() > MAX_PACKET_SIZE {
             return Err(ClientError::ValidationError {
                 context: "signed packet bytes".to_string(),

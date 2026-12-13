@@ -106,6 +106,6 @@ impl Utils {
         if public_key_str.trim().is_empty() {
             return false;
         }
-        pkarr::PublicKey::try_from(public_key_str).is_ok()
+        pakrr::PublicKey::try_from(public_key_str).is_ok()
     }
 }

@@ -1,4 +1,4 @@
-//! Extra features that might benefit most but not all developers building apps using Pkarr.
+//! Extra features that might benefit most but not all developers building apps using Pakrr.
 //!
 
 #[cfg(feature = "endpoints")]

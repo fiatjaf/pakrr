@@ -20,7 +20,7 @@ allows count against the peer IP's `dht_quota`.
 `Relay::run_test` is available by default. It binds HTTP to `127.0.0.1` on
 an ephemeral port. Use `relay.relay_address()` to get the assigned address.
 
-Enable the `testnet` Cargo feature on `pkarr-relay` to use the `--testnet`
+Enable the `testnet` Cargo feature on `pakrr-relay` to use the `--testnet`
 CLI option or `Relay::run_testnet`. Both serve HTTP at `127.0.0.1:15411`.
 
 ## Configure a trusted proxy

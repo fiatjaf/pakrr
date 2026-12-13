@@ -31,12 +31,12 @@ jobs:
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
 
       - name: Build server
-        run: cargo build -p pkarr-relay --features testnet
+        run: cargo build -p pakrr-relay --features testnet
 
       - name: Start server and run tests
         run: |
           # Start the server binary in the background
-          ./target/debug/pkarr-relay --testnet &
+          ./target/debug/pakrr-relay --testnet &
           SERVER_PID=$!
 
           # Ensure server is killed on exit
@@ -57,6 +57,6 @@ jobs:
           done
 
           # Run wasm-pack tests
-          cd ./pkarr
+          cd ./pakrr
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS='--cfg=getrandom_backend="wasm_js"' \
             wasm-pack test --headless --firefox --chrome --lib

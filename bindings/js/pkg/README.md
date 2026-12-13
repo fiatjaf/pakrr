@@ -1,6 +1,10 @@
-# Pkarr
+# Pakrr
 
-Public-Key Addressable Resource Records for publishing and resolving DNS packets over [Mainline DHT](https://github.com/Pubky/mainline)
+Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
+secp256k1 (BIP340 x-only) keys and the
+[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+
+Public-Key Addressable Resource Records for publishing and resolving DNS packets over [masterline DHT](https://github.com/fiatjaf/masterline)
 
 ### 📦 Installation
 
@@ -21,7 +25,7 @@ const client = new Client();
 
 // Build a DNS packet
 const builder = SignedPacket.builder();
-builder.addTxtRecord("_service", "pkarr=v1.0", 3600);
+builder.addTxtRecord("_service", "pakrr=v1.0", 3600);
 builder.addARecord("www", "192.168.1.1", 3600);
 
 // Sign and publish
@@ -119,7 +123,7 @@ JavaScript `Error` objects carrying a stable `code`, such as `NoResponses`,
 
 ### 🧪 Examples
 
-Run the example to see Pkarr in action:
+Run the example to see Pakrr in action:
 
 ```bash
 npm run example          # Basic publish/resolve workflow
@@ -133,11 +137,11 @@ The client by **default** uses the following relays:
 
 #### Custom Configuration
 
-To publish the records to a custom relay, compile the `pkarr-relay` binary from source. Navigate to the pkarr [repository](https://github.com/pubky/pkarr) and:
+To publish the records to a custom relay, compile the `pakrr-relay` binary from source. Navigate to the pakrr [repository](https://github.com/fiatjaf/pakrr) and:
 
 ```bash
-cargo build -p pkarr-relay --features testnet
-./target/debug/pkarr-relay --testnet
+cargo build -p pakrr-relay --features testnet
+./target/debug/pakrr-relay --testnet
 ```
 
 After configuring your custom relay, you can initialize a client with custom relay URLs:
@@ -154,7 +158,7 @@ const client = new Client(customRelays, 10000); // 10s timeout
 To run tests and examples:
 
 ```bash
-# Run tests. NOTE: Integration tests require a local pkarr-relay server (see Custom Configuration above)
+# Run tests. NOTE: Integration tests require a local pakrr-relay server (see Custom Configuration above)
 cd pkg
 npm run test
 

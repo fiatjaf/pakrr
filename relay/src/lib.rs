@@ -1,4 +1,4 @@
-//! A server that functions as a [pkarr](https://github.com/pubky/pkarr/) [relay](https://github.com/pubky/pkarr/blob/main/design/relays.md).
+//! A server that functions as a [pakrr](https://github.com/fiatjaf/pakrr/) [relay](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
 //!
 //! You can run this relay as a binary or a crate for testing purposes.
 //!
@@ -32,10 +32,10 @@ use axum::{extract::DefaultBodyLimit, http::HeaderName, Router};
 use tower_http::{cors::CorsLayer, timeout::RequestBodyDeadlineLayer, trace::TraceLayer};
 use tracing::info;
 
-use pkarr::{
+use pakrr::{
     dht::{DhtClient, DhtConfig},
     extra::lmdb_cache::LmdbCache,
-    Timestamp, PKARR_DHT_STORED_NODES, PKARR_INVALID_SIGNED_PACKET_SEQ,
+    Timestamp, PAKRR_DHT_STORED_NODES, PAKRR_INVALID_SIGNED_PACKET_SEQ,
 };
 use url::Url;
 
@@ -52,7 +52,7 @@ pub use rate_limiting::RateLimiterConfig;
 
 const HTTP_REQUEST_BODY_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// A builder for Pkarr [Relay]
+/// A builder for Pakrr [Relay]
 pub struct RelayBuilder {
     config: RelayConfig,
     dht: DhtConfig,
@@ -82,7 +82,7 @@ impl RelayBuilder {
     /// # Examples
     ///
     /// ```
-    /// use pkarr_relay::{ClientIdentityConfig, IpNet, Relay};
+    /// use pakrr_relay::{ClientIdentityConfig, IpNet, Relay};
     ///
     /// let proxy: IpNet = "127.0.0.1/32".parse()?;
     /// let mut builder = Relay::builder();
@@ -99,7 +99,7 @@ impl RelayBuilder {
 
     /// Set the storage directory.
     ///
-    /// This Relay's cache will be stored in a subdirectory (`pkarr-cache`) inside
+    /// This Relay's cache will be stored in a subdirectory (`pakrr-cache`) inside
     /// that storage directory
     ///
     /// Defaults to the path to the user's data directory
@@ -109,7 +109,7 @@ impl RelayBuilder {
         self
     }
 
-    /// See [pkarr::ClientBuilder::cache_size]
+    /// See [pakrr::ClientBuilder::cache_size]
     ///
     /// Defaults to `1_000_000`
     pub fn cache_size(&mut self, size: usize) -> &mut Self {
@@ -153,7 +153,7 @@ impl RelayBuilder {
         self
     }
 
-    /// Run a Pkarr relay with the provided configuration.
+    /// Run a Pakrr relay with the provided configuration.
     ///
     /// # Safety
     /// This method is marked as unsafe because it uses `LmdbCache`, which can lead to
@@ -164,7 +164,7 @@ impl RelayBuilder {
 
     async unsafe fn run_with_http_bind(mut self, http_bind_ip: Ipv4Addr) -> anyhow::Result<Relay> {
         let config = self.config;
-        tracing::debug!(?config, "Pkarr server config");
+        tracing::debug!(?config, "Pakrr server config");
         let http_limits = http_server::Limits::from(&config.http);
         let identity = ClientIdentity::from_config(config.http.client_identity)?;
 
@@ -213,7 +213,7 @@ impl RelayBuilder {
     }
 }
 
-/// A running instance of a Pkarr relay server.
+/// A running instance of a Pakrr relay server.
 pub struct Relay {
     http_server: HttpServer,
     relay_address: SocketAddr,
@@ -237,7 +237,7 @@ impl Relay {
         unsafe { RelayBuilder::from_config(config).run().await }
     }
 
-    /// Run an ephemeral Pkarr relay on a random port number for testing purposes.
+    /// Run an ephemeral Pakrr relay on a random port number for testing purposes.
     /// Binds to `127.0.0.1`.
     /// # Arguments
     /// * `bootstrap` - DHT node addresses used for bootstrapping.
@@ -265,7 +265,7 @@ impl Relay {
         unsafe { builder.run_with_http_bind(Ipv4Addr::LOCALHOST).await }
     }
 
-    /// Run a Pkarr testnet relay with HTTP bound to `127.0.0.1:15411`.
+    /// Run a Pakrr testnet relay with HTTP bound to `127.0.0.1:15411`.
     ///
     /// # Safety
     /// Homeserver uses LMDB, opening which is marked [unsafe](https://docs.rs/heed/latest/heed/struct.EnvOpenOptions.html#safety-1),
@@ -364,10 +364,10 @@ fn create_app(state: AppState, rate_limiter: Option<rate_limiting::IpRateLimiter
 
 fn cors_layer() -> CorsLayer {
     let invalid_signed_packet_seq_header =
-        HeaderName::from_bytes(PKARR_INVALID_SIGNED_PACKET_SEQ.as_bytes())
-            .expect("Pkarr invalid signed packet seq header name is valid");
-    let dht_stored_nodes_header = HeaderName::from_bytes(PKARR_DHT_STORED_NODES.as_bytes())
-        .expect("Pkarr DHT stored nodes header name is valid");
+        HeaderName::from_bytes(PAKRR_INVALID_SIGNED_PACKET_SEQ.as_bytes())
+            .expect("Pakrr invalid signed packet seq header name is valid");
+    let dht_stored_nodes_header = HeaderName::from_bytes(PAKRR_DHT_STORED_NODES.as_bytes())
+        .expect("Pakrr DHT stored nodes header name is valid");
 
     CorsLayer::very_permissive()
         .expose_headers([invalid_signed_packet_seq_header, dht_stored_nodes_header])
@@ -400,8 +400,8 @@ mod tests {
     use std::{net::Ipv4Addr, num::NonZeroU32, time::Duration};
 
     use http::StatusCode;
-    use pkarr::{
-        Keypair, SignedPacket, Timestamp, PKARR_DHT_STORED_NODES, PKARR_INVALID_SIGNED_PACKET_SEQ,
+    use pakrr::{
+        Keypair, SignedPacket, Timestamp, PAKRR_DHT_STORED_NODES, PAKRR_INVALID_SIGNED_PACKET_SEQ,
     };
 
     use super::{dht_config, to_socket_address_v4, RateLimiterConfig, Relay, RequestCountQuota};
@@ -413,7 +413,7 @@ mod tests {
         #[derive(Debug)]
         struct AllowPeer(SocketAddrV4);
 
-        impl pkarr::dht::RequestFilter for AllowPeer {
+        impl pakrr::dht::RequestFilter for AllowPeer {
             fn allow_request(&self, from: SocketAddrV4) -> bool {
                 from == self.0
             }
@@ -534,10 +534,10 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
         assert!(exposed_headers.split(',').any(|header| header
             .trim()
-            .eq_ignore_ascii_case(PKARR_INVALID_SIGNED_PACKET_SEQ)));
+            .eq_ignore_ascii_case(PAKRR_INVALID_SIGNED_PACKET_SEQ)));
         assert!(exposed_headers
             .split(',')
-            .any(|header| header.trim().eq_ignore_ascii_case(PKARR_DHT_STORED_NODES)));
+            .any(|header| header.trim().eq_ignore_ascii_case(PAKRR_DHT_STORED_NODES)));
 
         relay.shutdown();
     }
@@ -560,7 +560,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
         assert_eq!(put_response.status(), StatusCode::NO_CONTENT);
         put_response
             .headers()
-            .get(PKARR_DHT_STORED_NODES)
+            .get(PAKRR_DHT_STORED_NODES)
             .unwrap()
             .to_str()
             .unwrap()
@@ -677,7 +677,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
         testnet: &mainline::Testnet,
         identity: crate::ClientIdentityConfig,
     ) -> Relay {
-        let storage = std::env::temp_dir().join(format!("pkarr-relay-{}", Timestamp::now()));
+        let storage = std::env::temp_dir().join(format!("pakrr-relay-{}", Timestamp::now()));
         let mut builder = Relay::builder();
         builder
             .cache_size(10)

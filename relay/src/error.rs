@@ -5,7 +5,7 @@ use axum::{
     http::{HeaderMap, HeaderValue, StatusCode},
     response::IntoResponse,
 };
-use pkarr::{dht, PKARR_INVALID_SIGNED_PACKET_SEQ};
+use pakrr::{dht, PAKRR_INVALID_SIGNED_PACKET_SEQ};
 
 #[derive(Debug, Clone)]
 pub struct Error {
@@ -49,7 +49,7 @@ impl Error {
             format!("DHT mutable item at seq {seq} is not a valid signed packet"),
         );
         error.headers.get_or_insert_default().insert(
-            PKARR_INVALID_SIGNED_PACKET_SEQ,
+            PAKRR_INVALID_SIGNED_PACKET_SEQ,
             HeaderValue::from_str(&seq.to_string())
                 .expect("i64 string is a valid HTTP header value"),
         );
@@ -132,7 +132,7 @@ mod tests {
         assert_eq!(
             response
                 .headers()
-                .get(PKARR_INVALID_SIGNED_PACKET_SEQ)
+                .get(PAKRR_INVALID_SIGNED_PACKET_SEQ)
                 .unwrap(),
             "42"
         );

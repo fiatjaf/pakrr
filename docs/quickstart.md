@@ -1,20 +1,20 @@
-# Pkarr Quickstart
+# Pakrr Quickstart
 
-Get up and running with Pkarr in 5 minutes.
+Get up and running with Pakrr in 5 minutes.
 
 
 ## Add to Project
 
 ```toml
 [dependencies]
-pkarr = "7"
+pakrr = "7"
 tokio = { version = "1", features = ["full"] }
 ```
 
 ## Generate a Keypair
 
 ```rust
-use pkarr::Keypair;
+use pakrr::Keypair;
 
 let keypair = Keypair::random();
 
@@ -28,7 +28,7 @@ println!("Public key: {}", public_key_string);
 Use `SignedPacket::builder()` to create DNS records and sign them with your keypair.
 
 ```rust
-use pkarr::{Keypair, SignedPacket};
+use pakrr::{Keypair, SignedPacket};
 
 let keypair = Keypair::random();
 
@@ -65,7 +65,7 @@ Use `.` as the name to create records at the apex (the public key itself).
 ## Publish
 
 ```rust
-use pkarr::{Client, Keypair, SignedPacket};
+use pakrr::{Client, Keypair, SignedPacket};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -94,7 +94,7 @@ sum, because different backends may store the packet on the same DHT nodes.
 ## Resolve
 
 ```rust
-use pkarr::{Client, PublicKey, ResolvePolicy};
+use pakrr::{Client, PublicKey, ResolvePolicy};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -115,10 +115,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("Record: {:?}", record.rdata);
             }
         }
-        Err(pkarr::errors::ResolveError::NotFound) => {
+        Err(pakrr::errors::ResolveError::NotFound) => {
             println!("No packet found for {public_key}");
         }
-        Err(pkarr::errors::ResolveError::InvalidSignedPacket { seq }) => {
+        Err(pakrr::errors::ResolveError::InvalidSignedPacket { seq }) => {
             eprintln!("The network contains an invalid signed packet at sequence {seq}");
         }
         Err(error) => {
@@ -132,7 +132,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Use `resolve(&public_key, ResolvePolicy::NetworkOnly)` when you need the latest
 network state, for example before publishing updates. A newer mutable item that
-is not a valid PKARR packet is returned as `ResolveError::InvalidSignedPacket`,
+is not a valid PAKRR packet is returned as `ResolveError::InvalidSignedPacket`,
 not `ResolveError::NotFound`.
 
 `ResolvePolicy::CacheFirst` only returns non-expired packets. Use
@@ -145,7 +145,7 @@ never queries DHT nodes.
 A copy-paste example that generates a keypair, publishes a record, resolves it, and prints the result.
 
 ```rust
-use pkarr::{Client, Keypair, ResolvePolicy, SignedPacket};
+use pakrr::{Client, Keypair, ResolvePolicy, SignedPacket};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -184,10 +184,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             // 5. Print results
             println!("\nResolved packet:\n{}", resolved);
         }
-        Err(pkarr::errors::ResolveError::NotFound) => {
+        Err(pakrr::errors::ResolveError::NotFound) => {
             println!("No packet found on the configured networks");
         }
-        Err(pkarr::errors::ResolveError::InvalidSignedPacket { seq }) => {
+        Err(pakrr::errors::ResolveError::InvalidSignedPacket { seq }) => {
             eprintln!("The network contains an invalid signed packet at sequence {seq}");
         }
         Err(error) => {
@@ -219,6 +219,6 @@ SignedPacket (<public_key>):
 
 ## Next Steps
 
-- [API Documentation](https://docs.rs/pkarr/latest/pkarr/) - Full reference
-- [Examples](https://github.com/Pubky/pkarr/tree/main/pkarr/examples) - More code samples
+- [API Documentation](https://docs.rs/pakrr/latest/pakrr/) - Full reference
+- [Examples](https://github.com/fiatjaf/pakrr/tree/main/pakrr/examples) - More code samples
 - [Features](./features.md) - Available feature flags and configurations

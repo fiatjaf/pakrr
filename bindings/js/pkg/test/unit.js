@@ -1,5 +1,5 @@
 /**
- * Unit Tests for Pkarr WASM
+ * Unit Tests for Pakrr WASM
  * 
  * Tests individual components and methods in isolation
  */

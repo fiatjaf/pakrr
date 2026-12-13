@@ -27,14 +27,14 @@ pub mod types;
 pub const DEFAULT_MINIMUM_TTL: u32 = 300;
 /// Default maximum TTL: 24 hours.
 pub const DEFAULT_MAXIMUM_TTL: u32 = 24 * 60 * 60;
-/// Default [Relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
+/// Default [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
 pub const DEFAULT_RELAYS: [&str; 2] = ["https://pkarr.pubky.app", "https://pkarr.pubky.org"];
 /// Relay response header carrying the mutable item sequence number when the
 /// DHT has a newer mutable item that is not a valid signed packet for a key.
-pub const PKARR_INVALID_SIGNED_PACKET_SEQ: &str = "Pkarr-Invalid-Signed-Packet-Seq";
+pub const PAKRR_INVALID_SIGNED_PACKET_SEQ: &str = "Pakrr-Invalid-Signed-Packet-Seq";
 /// Relay response header carrying the number of DHT nodes that acknowledged
 /// storing a published packet.
-pub const PKARR_DHT_STORED_NODES: &str = "Pkarr-Dht-Stored-Nodes";
+pub const PAKRR_DHT_STORED_NODES: &str = "Pakrr-Dht-Stored-Nodes";
 #[cfg(feature = "__client")]
 /// Default cache size: 1000
 pub const DEFAULT_CACHE_SIZE: usize = 1000;

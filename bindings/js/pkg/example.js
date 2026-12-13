@@ -1,17 +1,17 @@
 const { Client, Keypair, ResolvePolicy, SignedPacket, Utils } = require('./index.cjs');
 
 /**
- * Comprehensive Pkarr WASM Example
+ * Comprehensive Pakrr WASM Example
  * 
  * This example demonstrates both basic and advanced usage patterns
- * of the Pkarr WASM library in a single comprehensive walkthrough.
+ * of the Pakrr WASM library in a single comprehensive walkthrough.
  */
 
 // Helper function for delays
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function runExample() {
-    console.log('Pkarr JS Bindings Example\n');
+    console.log('Pakrr JS Bindings Example\n');
     
     try {
         // === SECTION 1: Basic Client Setup ===

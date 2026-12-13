@@ -33,10 +33,10 @@ jobs:
             exit 1
           fi
 
-          PKARR_VERSION=$(cargo pkgid -p pkarr | sed 's/.*#//;s/.*@//')
-          RELAY_VERSION=$(cargo pkgid -p pkarr-relay | sed 's/.*#//;s/.*@//')
-          if [[ "$PKARR_VERSION" != "$VERSION" ]]; then
-            echo "::error::Tag version $VERSION does not match pkarr $PKARR_VERSION"
+          PAKRR_VERSION=$(cargo pkgid -p pakrr | sed 's/.*#//;s/.*@//')
+          RELAY_VERSION=$(cargo pkgid -p pakrr-relay | sed 's/.*#//;s/.*@//')
+          if [[ "$PAKRR_VERSION" != "$VERSION" ]]; then
+            echo "::error::Tag version $VERSION does not match pakrr $PAKRR_VERSION"
             exit 1
           fi
 
@@ -48,7 +48,7 @@ jobs:
 
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "relay_version=$RELAY_VERSION" >> "$GITHUB_OUTPUT"
-          echo "npm_version=$PKARR_VERSION" >> "$GITHUB_OUTPUT"
+          echo "npm_version=$PAKRR_VERSION" >> "$GITHUB_OUTPUT"
 
   build-artifacts:
     name: Build release binaries
@@ -76,7 +76,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: pkarr-relay-release-artifacts
+          name: pakrr-relay-release-artifacts
           path: target/github-release/*.tar.gz
           if-no-files-found: error
 
@@ -106,14 +106,14 @@ jobs:
         run: |
           {
             printf '## Package versions\n\n'
-            printf -- '- pkarr: %s\n' "${GITHUB_REF_NAME#v}"
-            printf -- '- pkarr-relay: %s\n' "$RELAY_VERSION"
+            printf -- '- pakrr: %s\n' "${GITHUB_REF_NAME#v}"
+            printf -- '- pakrr-relay: %s\n' "$RELAY_VERSION"
             printf -- '- @synonymdev/pkarr: %s\n\n' "$NPM_VERSION"
             printf '%s\n' "$CHANGELOG"
           } > release-notes.md
       - uses: actions/download-artifact@v8
         with:
-          name: pkarr-relay-release-artifacts
+          name: pakrr-relay-release-artifacts
           path: artifacts
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
@@ -122,8 +122,8 @@ jobs:
           files: artifacts/*
           prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
 
-  publish-pkarr:
-    name: Publish pkarr to crates.io
+  publish-pakrr:
+    name: Publish pakrr to crates.io
     needs: release
     runs-on: ubuntu-latest
     permissions:
@@ -134,14 +134,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
-      - name: Publish pkarr
-        run: cargo publish -p pkarr --locked
+      - name: Publish pakrr
+        run: cargo publish -p pakrr --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
   publish-relay:
-    name: Publish pkarr-relay to crates.io
-    needs: publish-pkarr
+    name: Publish pakrr-relay to crates.io
+    needs: publish-pakrr
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -151,8 +151,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
-      - name: Publish pkarr-relay
-        run: cargo publish -p pkarr-relay --locked
+      - name: Publish pakrr-relay
+        run: cargo publish -p pakrr-relay --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 

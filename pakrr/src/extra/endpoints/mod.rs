@@ -1,4 +1,4 @@
-//! implementation of [Endpoints](https://github.com/pubky/pkarr/blob/main/design/endpoints.md) spec.
+//! implementation of [Endpoints](https://github.com/fiatjaf/pakrr/blob/main/design/endpoints.md) spec.
 
 mod endpoint;
 
@@ -100,7 +100,7 @@ impl crate::Client {
                         }
                         _ => break, // Stop on resolution failure or recursion depth exceeded.
                     },
-                    // Yield if the domain is not pointing to another Pkarr TLD domain.
+                    // Yield if the domain is not pointing to another Pakrr TLD domain.
                     Err(_) => co.yield_(next).await,
                 }
             }
@@ -109,14 +109,14 @@ impl crate::Client {
 }
 
 #[derive(Debug)]
-/// pkarr could not resolve endpoint
+/// pakrr could not resolve endpoint
 pub struct CouldNotResolveEndpoint;
 
 impl std::error::Error for CouldNotResolveEndpoint {}
 
 impl std::fmt::Display for CouldNotResolveEndpoint {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "pkarr could not resolve endpoint")
+        write!(f, "pakrr could not resolve endpoint")
     }
 }
 

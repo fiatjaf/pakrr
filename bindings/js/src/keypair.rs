@@ -5,7 +5,7 @@ use super::*;
 /// WASM-compatible wrapper for Keypair
 #[wasm_bindgen]
 pub struct Keypair {
-    pub(super) keypair: pkarr::Keypair,
+    pub(super) keypair: pakrr::Keypair,
 }
 
 #[wasm_bindgen]
@@ -14,7 +14,7 @@ impl Keypair {
     #[wasm_bindgen(constructor)]
     pub fn random() -> Keypair {
         Keypair {
-            keypair: pkarr::Keypair::random(),
+            keypair: pakrr::Keypair::random(),
         }
     }
 
@@ -30,7 +30,7 @@ impl Keypair {
         bytes.copy_from_slice(secret_key_bytes);
 
         let keypair =
-            pkarr::Keypair::from_secret_key(&bytes).map_err(|_| ClientError::ValidationError {
+            pakrr::Keypair::from_secret_key(&bytes).map_err(|_| ClientError::ValidationError {
                 context: "secret key".to_string(),
                 message: "Secret key is not a valid secp256k1 scalar".to_string(),
             })?;
@@ -40,7 +40,7 @@ impl Keypair {
 
     /// Get the public key as a NIP-19 npub string
     ///
-    /// This is the format used for pkarr public key identifiers
+    /// This is the format used for pakrr public key identifiers
     #[wasm_bindgen(js_name = "publicKey")]
     pub fn public_key(&self) -> String {
         self.keypair.public_key().to_string()

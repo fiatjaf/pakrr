@@ -5,11 +5,11 @@ use std::process::Command;
 // If the process hangs, try `cargo clean` to remove all locks.
 
 fn main() -> io::Result<()> {
-    println!("🏗️ Building Pkarr WASM Package...");
+    println!("🏗️ Building Pakrr WASM Package...");
 
     build_wasm("nodejs")?;
     patch()?;
-    println!("📦 Pkarr WASM Package built successfully!");
+    println!("📦 Pakrr WASM Package built successfully!");
 
     Ok(())
 }

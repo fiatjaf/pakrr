@@ -29,7 +29,7 @@ impl From<crate::PublicKey> for CacheKey {
     }
 }
 
-/// A cache for [`SignedPacket`]s used by a Pkarr [`crate::Client`].
+/// A cache for [`SignedPacket`]s used by a Pakrr [`crate::Client`].
 ///
 /// # Security responsibilities
 ///

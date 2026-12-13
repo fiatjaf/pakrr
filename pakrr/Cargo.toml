@@ -1,5 +1,5 @@
 [package]
-name = "pkarr"
+name = "pakrr"
 version.workspace = true
 rust-version = "1.85"
 authors = [
@@ -9,9 +9,9 @@ authors = [
   "dzdidi <denys@synonym.to>",
 ]
 edition = "2021"
-description = "Public-Key Addressable Resource Records (Pkarr); publish and resolve DNS records over Mainline DHT"
+description = "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over Mainline DHT"
 homepage = "https://pkdns.net"
-repository = "https://github.com/pubky/pkarr"
+repository = "https://github.com/fiatjaf/pakrr"
 license = "MIT"
 keywords = ["mainline", "dht", "dns", "decentralized", "identity"]
 categories = ["network-programming"]
@@ -91,7 +91,7 @@ reqwest = { workspace = true }
 rstest = "0.29"
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-pkarr-relay = { path = "../relay" }
+pakrr-relay = { path = "../relay" }
 clap = { version = "4", features = ["derive"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tempfile = "3"
@@ -119,13 +119,13 @@ signed_packet = [
 # Clients
 ## Enable the [Client] with `masterline` DHT support.
 dht = ["dep:mainline", "__client"]
-## Enables [Client] with [Relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
+## Enables [Client] with [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
 relays = ["dep:url", "dep:reqwest", "dep:futures-buffered", "__client"]
 
 # Extra
 ## Use the `LmdbCache` implementation.
 lmdb-cache = ["dep:heed", "dep:byteorder", "dep:page_size"]
-## Enables [endpoints](https://github.com/pubky/pkarr/blob/main/design/endpoints.md) spec.
+## Enables [endpoints](https://github.com/fiatjaf/pakrr/blob/main/design/endpoints.md) spec.
 ##
 ## Only available if the `client` module is enabled.
 endpoints = ["__client", "dep:genawaiter"]
@@ -141,7 +141,7 @@ reqwest-builder = ["reqwest-resolve", "reqwest/rustls"]
 # Combinations
 ## Use all features
 full-client = ["dht", "relays"]
-## Extra features that might benefit most but not all developers building apps using Pkarr.
+## Extra features that might benefit most but not all developers building apps using Pakrr.
 ##
 ## Only available if the `client` module is enabled.
 extra = ["lmdb-cache", "reqwest-builder"]

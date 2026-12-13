@@ -1,7 +1,7 @@
 use axum::extract::FromRequestParts;
 use http::{header, request::Parts};
 use httpdate::HttpDate;
-use pkarr::PublicKey;
+use pakrr::PublicKey;
 use serde::{de::Error, Deserialize, Deserializer};
 use std::str::FromStr;
 

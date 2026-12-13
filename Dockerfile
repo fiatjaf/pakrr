@@ -20,10 +20,10 @@ COPY Cargo.toml Cargo.lock ./
 COPY . .
 
 # Build the relay in release mode
-RUN cargo build -p pkarr-relay --release
+RUN cargo build -p pakrr-relay --release
 
 # Strip the binary to reduce size
-RUN strip target/release/pkarr-relay
+RUN strip target/release/pakrr-relay
 
 # ========================
 # Runtime Stage
@@ -34,13 +34,13 @@ FROM alpine:3.24
 RUN apk add --no-cache ca-certificates
 
 # Copy the compiled binary from the builder stage
-COPY --from=builder /usr/src/app/target/release/pkarr-relay /usr/local/bin/pkarr-relay
+COPY --from=builder /usr/src/app/target/release/pakrr-relay /usr/local/bin/pakrr-relay
 
 # Set the working directory
 WORKDIR /usr/local/bin
 
-# Expose the port the pkarr relay listens on (should match that of config.toml)
+# Expose the port the pakrr relay listens on (should match that of config.toml)
 EXPOSE 8080/tcp 6881/udp
 
 # Set the default command to run the relay binary
-CMD ["pkarr-relay", "--config=/config.toml"]
+CMD ["pakrr-relay", "--config=/config.toml"]

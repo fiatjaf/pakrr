@@ -8,13 +8,13 @@ const packageManifest = fileURLToPath(new URL("../../pkg/package.json", import.m
 const metadata = JSON.parse(execFileSync("cargo", [
   "metadata", "--no-deps", "--format-version", "1", "--manifest-path", workspaceManifest,
 ], { encoding: "utf8" }));
-const pkarr = metadata.packages.find(pkg => pkg.name === "pkarr");
-if (!pkarr) throw new Error("pkarr is missing from Cargo metadata");
+const pakrr = metadata.packages.find(pkg => pkg.name === "pakrr");
+if (!pakrr) throw new Error("pakrr is missing from Cargo metadata");
 
 const contents = await readFile(packageManifest, "utf8");
 const packageJson = JSON.parse(contents);
-if (packageJson.version !== pkarr.version) {
-  packageJson.version = pkarr.version;
+if (packageJson.version !== pakrr.version) {
+  packageJson.version = pakrr.version;
   await writeFile(packageManifest, `${JSON.stringify(packageJson, null, 2)}\n`);
-  console.log(`Synchronized npm package version to ${pkarr.version}`);
+  console.log(`Synchronized npm package version to ${pakrr.version}`);
 }

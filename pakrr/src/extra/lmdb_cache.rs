@@ -20,9 +20,9 @@ use crate::{Cache, CacheKey, SignedPacket, Timestamp};
 const MAX_MAP_SIZE: usize = 10995116277760; // 10 TB
 const MIN_MAP_SIZE: usize = 10 * 1024 * 1024; // 10 mb
 
-const SIGNED_PACKET_TABLE: &str = "pkarrcache:signed_packet";
-const KEY_TO_TIME_TABLE: &str = "pkarrcache:key_to_time";
-const TIME_TO_KEY_TABLE: &str = "pkarrcache:time_to_key";
+const SIGNED_PACKET_TABLE: &str = "pakrrcache:signed_packet";
+const KEY_TO_TIME_TABLE: &str = "pakrrcache:key_to_time";
+const TIME_TO_KEY_TABLE: &str = "pakrrcache:time_to_key";
 
 type SignedPacketsTable = Database<CacheKeyCodec, SignedPacket>;
 type KeyToTimeTable = Database<CacheKeyCodec, U64<BigEndian>>;
@@ -293,7 +293,7 @@ impl Cache for LmdbCache {
 }
 
 #[derive(thiserror::Error, Debug)]
-/// Pkarr crate error enum.
+/// Pakrr crate error enum.
 pub enum Error {
     #[error(transparent)]
     /// Transparent [heed::Error]

@@ -3,7 +3,7 @@
 use std::net::Ipv4Addr;
 use std::{thread, time::Duration};
 
-use pkarr_relay::Relay;
+use pakrr_relay::Relay;
 use rstest::rstest;
 use simple_dns::rdata::SVCB;
 
@@ -30,7 +30,7 @@ pub(crate) fn builder(
 
     builder
         .no_default_network()
-        // Because of pkarr_relay crate, dht is always enabled.
+        // Because of pakrr_relay crate, dht is always enabled.
         .bootstrap(&testnet.bootstrap)
         .dht(|config| {
             config.bind_address = Some(Ipv4Addr::LOCALHOST);
@@ -1201,7 +1201,7 @@ async fn discard_cache_with_zero_capacity() {
 
     // Create relay
     let storage = std::env::temp_dir().join(Timestamp::now().to_string());
-    let mut builder = pkarr_relay::Relay::builder();
+    let mut builder = pakrr_relay::Relay::builder();
     builder
         .disable_rate_limiter()
         .cache_size(0) // Comment this line out and it works

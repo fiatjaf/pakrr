@@ -3,7 +3,7 @@ use clap::Parser;
 use std::path::PathBuf;
 use tracing::info;
 
-use pkarr_relay::Relay;
+use pakrr_relay::Relay;
 
 #[derive(Parser, Debug)]
 #[command(version)]
@@ -16,7 +16,7 @@ struct Cli {
     #[clap(short, long)]
     tracing_env_filter: Option<String>,
 
-    /// Run a Pkarr relay on a local testnet (port 15411).
+    /// Run a Pakrr relay on a local testnet (port 15411).
     #[cfg(feature = "testnet")]
     #[clap(long)]
     testnet: bool,
@@ -29,7 +29,7 @@ async fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             args.tracing_env_filter
-                .unwrap_or("pkarr_relay=info,tower_http=debug".to_string()),
+                .unwrap_or("pakrr_relay=info,tower_http=debug".to_string()),
         )
         .init();
 

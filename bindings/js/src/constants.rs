@@ -2,7 +2,7 @@
 
 // === Size and Time Constants ===
 
-/// Pkarr specification: packets must be <= 1000 bytes
+/// Pakrr specification: packets must be <= 1000 bytes
 pub const MAX_PACKET_SIZE: usize = 1000;
 
 /// Size of secret key in bytes (secp256k1 scalar)

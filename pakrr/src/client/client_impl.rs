@@ -12,7 +12,7 @@ use super::builder::Config;
 use super::errors::ResolveError;
 use super::{BuildError, PublishError};
 
-/// Pkarr client for publishing and resolving [`SignedPacket`]s over the configured networks.
+/// Pakrr client for publishing and resolving [`SignedPacket`]s over the configured networks.
 #[derive(Clone, Debug)]
 pub struct Client {
     minimum_ttl: u32,

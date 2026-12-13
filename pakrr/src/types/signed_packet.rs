@@ -201,7 +201,7 @@ impl SignedPacket {
     /// Create a [SignedPacket] using a builder.
     ///
     /// ```
-    ///  use pkarr::{SignedPacket, Keypair, dns::rdata::SVCB};
+    ///  use pakrr::{SignedPacket, Keypair, dns::rdata::SVCB};
     ///  
     ///  let keypair = Keypair::random();
     ///
@@ -302,7 +302,7 @@ impl SignedPacket {
         })
     }
 
-    /// Creates a [SignedPacket] from a [PublicKey] and the [relays](https://github.com/pubky/pkarr/blob/main/design/relays.md) payload.
+    /// Creates a [SignedPacket] from a [PublicKey] and the [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) payload.
     pub fn from_relay_payload(
         public_key: &PublicKey,
         payload: &Bytes,
@@ -371,7 +371,7 @@ impl SignedPacket {
     }
 
     /// Returns a slice of the serialized [SignedPacket] omitting the leading public_key,
-    /// to be sent as a request/response body to or from [relays](https://github.com/pubky/pkarr/blob/main/design/relays.md).
+    /// to be sent as a request/response body to or from [relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md).
     pub fn to_relay_payload(&self) -> Bytes {
         self.as_bytes().slice(PUBLIC_KEY_LENGTH..)
     }

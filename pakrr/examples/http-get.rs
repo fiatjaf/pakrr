@@ -1,11 +1,11 @@
-//! Make an HTTP request over to a Pkarr address using Reqwest
+//! Make an HTTP request over to a Pakrr address using Reqwest
 
 use reqwest::Method;
 use tracing::Level;
 
 use clap::Parser;
 
-use pkarr::{Client, PublicKey};
+use pakrr::{Client, PublicKey};
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
@@ -22,7 +22,7 @@ async fn main() -> anyhow::Result<()> {
     let url = cli.url;
 
     let reqwest = if PublicKey::try_from(url.as_str()).is_err() {
-        // If it is not a Pkarr domain, use normal Reqwest
+        // If it is not a Pakrr domain, use normal Reqwest
         reqwest::Client::new()
     } else {
         let client = Client::builder().build()?;

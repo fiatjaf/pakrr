@@ -7,7 +7,7 @@
 //!     $ cargo run --example publish
 
 use clap::{Parser, ValueEnum};
-use pkarr::{Client, Keypair, SignedPacket};
+use pakrr::{Client, Keypair, SignedPacket};
 use std::time::Instant;
 
 #[derive(Parser)]
@@ -31,7 +31,7 @@ enum Mode {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter("pkarr=info")
+        .with_env_filter("pakrr=info")
         .init();
 
     let cli = Cli::parse();

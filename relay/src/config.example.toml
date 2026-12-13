@@ -38,7 +38,7 @@ port = 6881
 # Set the path for the cache storage.
 #
 # Should be either absolute or relative to the location of this config file.
-# Cache will be stored in a `pkarr-cache` directory inside the provided directory.
+# Cache will be stored in a `pakrr-cache` directory inside the provided directory.
 # 
 # Defaults to a random temporary directory.
 path = "./cache"

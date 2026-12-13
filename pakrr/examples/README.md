@@ -22,7 +22,7 @@ cargo run --example resolve <PUBLIC_KEY> [MODE] [RELAYS]
 ```
 ```
 Arguments:
-  <PUBLIC_KEY>  Pkarr public key (npub encoded) or a URL where the TLD is a Pkarr key
+  <PUBLIC_KEY>  Pakrr public key (npub encoded) or a URL where the TLD is a Pakrr key
   [MODE]        Resolve from DHT only, Relays only, or default to both [possible values: dht, relays, both]
   [RELAYS]...   List of relays (only valid if mode is 'relays')
 ```

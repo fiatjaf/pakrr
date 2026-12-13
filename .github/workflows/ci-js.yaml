@@ -36,7 +36,7 @@ jobs:
           node-version: 'lts/*'
 
       - name: Build server
-        run: cargo build -p pkarr-relay --features testnet
+        run: cargo build -p pakrr-relay --features testnet
 
       - name: Build WASM package
         env:
@@ -48,10 +48,10 @@ jobs:
       - name: Check npm package version
         run: |
           node bindings/js/pkg/test/version.js
-          PKARR_VERSION=$(cargo pkgid -p pkarr | sed 's/.*#//;s/.*@//')
+          PAKRR_VERSION=$(cargo pkgid -p pakrr | sed 's/.*#//;s/.*@//')
           NPM_VERSION=$(node -p "require('./bindings/js/pkg/package.json').version")
-          if [[ "$NPM_VERSION" != "$PKARR_VERSION" ]]; then
-            echo "::error::npm package version $NPM_VERSION does not match pkarr $PKARR_VERSION"
+          if [[ "$NPM_VERSION" != "$PAKRR_VERSION" ]]; then
+            echo "::error::npm package version $NPM_VERSION does not match pakrr $PAKRR_VERSION"
             exit 1
           fi
 

@@ -2,7 +2,7 @@ use axum::extract::{Extension, Path, Query, State};
 use axum::response::Html;
 use bytes::Bytes;
 use http::StatusCode;
-use pkarr::{ResolvePolicy, SignedPacket};
+use pakrr::{ResolvePolicy, SignedPacket};
 use serde::Deserialize;
 
 use crate::error::Error;

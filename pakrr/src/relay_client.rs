@@ -6,8 +6,8 @@ use std::time::Duration;
 use url::Url;
 
 use crate::{
-    PublicKey, ResolvePolicy, SignedPacket, StoredNodeCount, Timestamp, PKARR_DHT_STORED_NODES,
-    PKARR_INVALID_SIGNED_PACKET_SEQ,
+    PublicKey, ResolvePolicy, SignedPacket, StoredNodeCount, Timestamp, PAKRR_DHT_STORED_NODES,
+    PAKRR_INVALID_SIGNED_PACKET_SEQ,
 };
 
 const MEMENTO_DATETIME: &str = "memento-datetime";
@@ -277,11 +277,11 @@ pub enum RelayError {
     InvalidSignedPacket(crate::errors::SignedPacketVerifyError),
 
     /// Relay returned a malformed invalid-signed-packet sequence header.
-    #[error("relay returned a malformed Pkarr-Invalid-Signed-Packet-Seq header")]
+    #[error("relay returned a malformed Pakrr-Invalid-Signed-Packet-Seq header")]
     InvalidSignedPacketSeqHeader,
 
     /// Relay returned a malformed DHT stored nodes header.
-    #[error("relay returned a malformed Pkarr-Dht-Stored-Nodes header")]
+    #[error("relay returned a malformed Pakrr-Dht-Stored-Nodes header")]
     InvalidDhtStoredNodesHeader,
 
     /// Relay request contained an invalid header.
@@ -351,7 +351,7 @@ fn extract_memento_datetime(response: &Response) -> Option<Timestamp> {
 fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>, RelayError> {
     response
         .headers()
-        .get(PKARR_INVALID_SIGNED_PACKET_SEQ)
+        .get(PAKRR_INVALID_SIGNED_PACKET_SEQ)
         .map(|value| {
             value
                 .to_str()
@@ -363,7 +363,7 @@ fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>,
 }
 
 fn extract_dht_stored_nodes(response: &Response) -> Result<StoredNodeCount, RelayError> {
-    let Some(value) = response.headers().get(PKARR_DHT_STORED_NODES) else {
+    let Some(value) = response.headers().get(PAKRR_DHT_STORED_NODES) else {
         return Ok(1);
     };
 
@@ -529,7 +529,7 @@ mod tests {
         let signed_packet = SignedPacket::builder().sign(&keypair).unwrap();
         let app = Router::new().route(
             &format!("/{}", keypair.public_key()),
-            put(|| async { (HttpStatusCode::NO_CONTENT, [(PKARR_DHT_STORED_NODES, "7")]) }),
+            put(|| async { (HttpStatusCode::NO_CONTENT, [(PAKRR_DHT_STORED_NODES, "7")]) }),
         );
         let client = test_client(serve(app).await);
 
@@ -547,7 +547,7 @@ mod tests {
             put(|| async {
                 (
                     HttpStatusCode::NO_CONTENT,
-                    [(PKARR_DHT_STORED_NODES, "not a count")],
+                    [(PAKRR_DHT_STORED_NODES, "not a count")],
                 )
             }),
         );
@@ -606,7 +606,7 @@ mod tests {
             get(|| async {
                 (
                     HttpStatusCode::NOT_FOUND,
-                    [(PKARR_INVALID_SIGNED_PACKET_SEQ, "42")],
+                    [(PAKRR_INVALID_SIGNED_PACKET_SEQ, "42")],
                 )
             }),
         );
@@ -631,7 +631,7 @@ mod tests {
             get(|| async {
                 (
                     HttpStatusCode::NOT_FOUND,
-                    [(PKARR_INVALID_SIGNED_PACKET_SEQ, "41")],
+                    [(PAKRR_INVALID_SIGNED_PACKET_SEQ, "41")],
                 )
             }),
         );
@@ -657,7 +657,7 @@ mod tests {
             get(|| async {
                 (
                     HttpStatusCode::NOT_FOUND,
-                    [(PKARR_INVALID_SIGNED_PACKET_SEQ, "43")],
+                    [(PAKRR_INVALID_SIGNED_PACKET_SEQ, "43")],
                 )
             }),
         );
@@ -686,7 +686,7 @@ mod tests {
             get(|| async {
                 (
                     HttpStatusCode::NOT_FOUND,
-                    [(PKARR_INVALID_SIGNED_PACKET_SEQ, "not a seq")],
+                    [(PAKRR_INVALID_SIGNED_PACKET_SEQ, "not a seq")],
                 )
             }),
         );

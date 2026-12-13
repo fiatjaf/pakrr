@@ -4,13 +4,13 @@
 //!     $ cargo run --example resolve <npub encoded key>
 
 use clap::{Parser, ValueEnum};
-use pkarr::{Client, PublicKey, ResolvePolicy};
+use pakrr::{Client, PublicKey, ResolvePolicy};
 use std::time::Instant;
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
 struct Cli {
-    /// Pkarr public key (npub encoded) or a url where the TLD is a Pkarr key.
+    /// Pakrr public key (npub encoded) or a url where the TLD is a Pakrr key.
     public_key: String,
     /// Resolve from DHT only, Relays only, or default to both.
     #[arg(value_enum)]
@@ -30,7 +30,7 @@ enum Mode {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter("pkarr=info")
+        .with_env_filter("pakrr=info")
         .init();
 
     let cli = Cli::parse();
@@ -58,7 +58,7 @@ async fn main() -> anyhow::Result<()> {
 
     let client = builder.build()?;
 
-    println!("Resolving Pkarr: {} ...", cli.public_key);
+    println!("Resolving Pakrr: {} ...", cli.public_key);
     println!("\n=== COLD LOOKUP ===");
     resolve(&client, &public_key, ResolvePolicy::CacheFirst).await;
 

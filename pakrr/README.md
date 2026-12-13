@@ -1,13 +1,17 @@
-# Pkarr
+# Pakrr
 
-Pkarr turns secp256k1 (BIP340 x-only) public keys into sovereign domain names. This crate creates
+Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
+secp256k1 (BIP340 x-only) keys and the
+[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+
+This crate turns secp256k1 (BIP340 x-only) public keys into sovereign domain names. It creates
 and verifies signed DNS packets, then publishes and resolves them through the
-[Mainline DHT](https://github.com/Pubky/mainline), HTTP relays, or both.
+[masterline DHT](https://github.com/fiatjaf/masterline), HTTP relays, or both.
 
 ## Installation
 
 ```bash
-cargo add pkarr
+cargo add pakrr
 ```
 
 The example below uses Tokio as its async runtime:
@@ -19,7 +23,7 @@ cargo add tokio --features macros,rt-multi-thread
 ## Quick Start
 
 ```rust,no_run
-use pkarr::{Client, Keypair, ResolvePolicy, SignedPacket};
+use pakrr::{Client, Keypair, ResolvePolicy, SignedPacket};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -44,28 +48,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 The client API is asynchronous. Tokio is used here to run the example; on
-native targets, Pkarr also supports other executors through `async_compat`.
+native targets, Pakrr also supports other executors through `async_compat`.
 
 ## Choosing Features
 
 | Use case | Command |
 |----------|---------|
-| Native application using DHT and relays | `cargo add pkarr` |
-| DHT only | `cargo add pkarr --no-default-features --features dht` |
-| Relay only or browser/WASM | `cargo add pkarr --no-default-features --features relays` |
-| Sign and verify packets without networking | `cargo add pkarr --no-default-features --features signed_packet` |
-| Key generation and parsing only | `cargo add pkarr --no-default-features` |
+| Native application using DHT and relays | `cargo add pakrr` |
+| DHT only | `cargo add pakrr --no-default-features --features dht` |
+| Relay only or browser/WASM | `cargo add pakrr --no-default-features --features relays` |
+| Sign and verify packets without networking | `cargo add pakrr --no-default-features --features signed_packet` |
+| Key generation and parsing only | `cargo add pakrr --no-default-features` |
 
 The default `full-client` feature enables both DHT and relay support. Browsers
 cannot access the UDP DHT directly and must use `relays`; WASI is not supported.
 Optional features also provide persistent LMDB caching, endpoint discovery,
 and reqwest integration. See the
-[feature reference](https://github.com/pubky/pkarr/blob/main/docs/features.md)
+[feature reference](https://github.com/fiatjaf/pakrr/blob/main/docs/features.md)
 for the complete list.
 
 ## Next Steps
 
-- [Quickstart](https://github.com/pubky/pkarr/blob/main/docs/quickstart.md)
-- [Integration guide](https://github.com/pubky/pkarr/blob/main/docs/integration.md)
-- [Examples](https://github.com/pubky/pkarr/tree/main/pkarr/examples)
-- [API documentation](https://docs.rs/pkarr/latest/pkarr/)
+- [Quickstart](https://github.com/fiatjaf/pakrr/blob/main/docs/quickstart.md)
+- [Integration guide](https://github.com/fiatjaf/pakrr/blob/main/docs/integration.md)
+- [Examples](https://github.com/fiatjaf/pakrr/tree/main/pakrr/examples)
+- [API documentation](https://docs.rs/pakrr/latest/pakrr/)

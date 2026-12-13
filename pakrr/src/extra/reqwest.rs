@@ -1,4 +1,4 @@
-//! implementation of Reqwest [Resolve] using Pkarr's [Endpoints](https://github.com/pubky/pkarr/blob/main/design/endpoints.md) and [Relays](https://github.com/pubky/pkarr/blob/main/design/relays.md) spec.
+//! implementation of Reqwest [Resolve] using Pakrr's [Endpoints](https://github.com/fiatjaf/pakrr/blob/main/design/endpoints.md) and [Relays](https://github.com/fiatjaf/pakrr/blob/main/design/relays.md) spec.
 //!
 
 use reqwest::dns::{Addrs, Resolve};
@@ -37,21 +37,21 @@ async fn resolve(
 }
 
 #[derive(Debug)]
-/// pkarr could not resolve host.
+/// pakrr could not resolve host.
 pub struct CouldNotResolveHost;
 
 impl std::error::Error for CouldNotResolveHost {}
 
 impl std::fmt::Display for CouldNotResolveHost {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "pkarr could not resolve host")
+        write!(f, "pakrr could not resolve host")
     }
 }
 
 #[cfg(feature = "reqwest-builder")]
 mod reqwest_builder {
     impl From<crate::Client> for ::reqwest::ClientBuilder {
-        /// Create a [reqwest::ClientBuilder] from this Pkarr client,
+        /// Create a [reqwest::ClientBuilder] from this Pakrr client,
         /// using it as a [dns_resolver][::reqwest::ClientBuilder::dns_resolver].
         fn from(client: crate::Client) -> Self {
             ::reqwest::ClientBuilder::new().dns_resolver(std::sync::Arc::new(client.clone()))

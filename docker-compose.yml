@@ -1,5 +1,5 @@
 services:
-  pkarr-relay:
+  pakrr-relay:
     build: .
     
     # need both TCP and UDP
@@ -10,8 +10,8 @@ services:
     volumes:
       # config file
       - ./relay/src/config.example.toml:/config.toml:ro
-      # pkarr cache location, must match [cache].path in config
-      - pkarr-cache:/cache
+      # pakrr cache location, must match [cache].path in config
+      - pakrr-cache:/cache
 
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/"]
@@ -21,4 +21,4 @@ services:
       start_period: 40s
 
 volumes:
-  pkarr-cache:
+  pakrr-cache:

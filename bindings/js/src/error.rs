@@ -1,5 +1,5 @@
 use js_sys::{Error, Reflect};
-use pkarr::errors::{PublishError, ResolveError};
+use pakrr::errors::{PublishError, ResolveError};
 use thiserror::Error;
 use wasm_bindgen::JsValue;
 
@@ -42,7 +42,7 @@ impl From<ClientError> for JsValue {
             ClientError::BuildError(_) => "BuildError",
         };
 
-        js_error("PkarrError", code, err.to_string()).into()
+        js_error("PakrrError", code, err.to_string()).into()
     }
 }
 
@@ -56,7 +56,7 @@ pub(crate) fn publish_error(error: PublishError) -> JsValue {
         PublishError::UnexpectedResponses => ("UnexpectedResponses", None),
     };
 
-    let error = js_error("PkarrPublishError", code, message);
+    let error = js_error("PakrrPublishError", code, message);
     if let Some((response_code, description)) = response {
         set_property(
             &error,
@@ -80,7 +80,7 @@ pub(crate) fn resolve_error(error: ResolveError) -> JsValue {
         ResolveError::UnexpectedResponses => ("UnexpectedResponses", None),
     };
 
-    let error = js_error("PkarrResolveError", code, message);
+    let error = js_error("PakrrResolveError", code, message);
     if let Some(sequence) = invalid_sequence {
         set_property(&error, "sequence", js_sys::BigInt::from(sequence).as_ref());
     }

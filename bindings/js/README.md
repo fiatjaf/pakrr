@@ -1,11 +1,15 @@
-# JS Pkarr bindings
+# JS Pakrr bindings
 
-Wasm-pack wrap of [pkarr](https://github.com/pubky/pkarr) client.
+Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
+secp256k1 (BIP340 x-only) keys and the
+[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+
+Wasm-pack wrap of the [Pakrr](https://github.com/fiatjaf/pakrr) client.
 
 ## How To Build/Test the NPM Package
 
-1. Create a binary to run a testnet mainline DHT and Pkarr relay. Go to the root
-   folder and run `cargo build -p pkarr-relay --features testnet`
+1. Create a binary to run a testnet mainline DHT and Pakrr relay. Go to the root
+   folder and run `cargo build -p pakrr-relay --features testnet`
 2. Go to `bindings/js/pkg`
 3. Run `npm run build`
 5. Run tests with `npm run test`

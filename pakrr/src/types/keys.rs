@@ -411,7 +411,7 @@ mod tests {
     }
 
     #[test]
-    fn pkarr_key_generate() {
+    fn pakrr_key_generate() {
         let key1 = Keypair::random();
         let key2 = Keypair::from_secret_key(&key1.secret_key()).unwrap();
 

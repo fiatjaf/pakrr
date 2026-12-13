@@ -1712,7 +1712,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
 
 [[package]]
-name = "pkarr"
+name = "pakrr"
 version = "9.0.0"
 dependencies = [
  "anyhow",
@@ -1740,7 +1740,7 @@ dependencies = [
  "log",
  "lru 0.19.2",
  "page_size",
- "pkarr-relay",
+ "pakrr-relay",
  "postcard",
  "reqwest",
  "rstest",
@@ -1759,14 +1759,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "pkarr-js"
+name = "pakrr-js"
 version = "9.0.0"
 dependencies = [
  "cfg_aliases",
  "console_error_panic_hook",
  "console_log",
  "js-sys",
- "pkarr",
+ "pakrr",
  "simple-dns",
  "thiserror 2.0.21",
  "url",
@@ -1775,7 +1775,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pkarr-relay"
+name = "pakrr-relay"
 version = "3.0.0"
 dependencies = [
  "anyhow",
@@ -1789,7 +1789,7 @@ dependencies = [
  "httpdate",
  "hyper-util",
  "ipnet",
- "pkarr",
+ "pakrr",
  "reqwest",
  "serde",
  "tokio",

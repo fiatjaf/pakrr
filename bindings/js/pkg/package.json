@@ -1,33 +1,33 @@
 {
   "name": "@synonymdev/pkarr",
-  "description": "Public-Key Addressable Resource Records (Pkarr); publish and resolve DNS records over Mainline DHT",
+  "description": "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over Mainline DHT",
   "version": "9.0.0",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pubky/pkarr.git"
+    "url": "git+https://github.com/fiatjaf/pakrr.git"
   },
   "files": [
     "LICENSE",
-    "pkarr_js_bg.wasm",
-    "pkarr_js.d.ts",
+    "pakrr_js_bg.wasm",
+    "pakrr_js.d.ts",
     "index.js",
     "index.cjs",
     "example.js"
   ],
   "main": "index.cjs",
   "module": "index.js",
-  "types": "pkarr_js.d.ts",
+  "types": "pakrr_js.d.ts",
   "sideEffects": false,
   "homepage": "https://pkdns.net",
   "scripts": {
     "prebuild": "node ../src/bin/sync-version.mjs",
-    "build": "cargo run --bin bundle_pkarr_npm",
+    "build": "cargo run --bin bundle_pakrr_npm",
     "example": "node example.js",
-    "test": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pkarr-relay',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/all.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
+    "test": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pakrr-relay',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/all.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
     "test:unit": "node test/unit.js",
     "test:svcb": "node test/svcb.js",
-    "test:integration": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pkarr-relay',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/integration.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
+    "test:integration": "node -e \"const{spawn}=require('child_process');const p=spawn('../../../target/debug/pakrr-relay',['--testnet'],{stdio:'inherit'});setTimeout(()=>{const t=spawn('node',['test/integration.js'],{stdio:'inherit'});t.on('close',c=>{console.log('Killing PID:',p.pid);p.kill();process.exit(c)})},8000)\"",
     "test:edge-cases": "node test/edge-cases.js"
   },
   "keywords": [
@@ -35,6 +35,6 @@
     "dns",
     "identity",
     "pkdns",
-    "pkarr"
+    "pakrr"
   ]
 }

@@ -1,4 +1,4 @@
-use pkarr::ResolvePolicy as InnerResolvePolicy;
+use pakrr::ResolvePolicy as InnerResolvePolicy;
 
 use super::constants::*;
 use super::error::{publish_error, resolve_error, ClientError};
@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 // Pre-parsed default relays for better performance
 // Fails fast if any default relay URL is invalid
 static PARSED_DEFAULT_RELAYS: LazyLock<Vec<url::Url>> = LazyLock::new(|| {
-    pkarr::DEFAULT_RELAYS
+    pakrr::DEFAULT_RELAYS
         .iter()
         .map(|&url_str| url::Url::parse(url_str).expect("valid default relays urls"))
         .collect()
@@ -36,10 +36,10 @@ impl From<ResolvePolicy> for InnerResolvePolicy {
     }
 }
 
-/// Pkarr Client for publishing and resolving signed DNS packets
+/// Pakrr Client for publishing and resolving signed DNS packets
 #[wasm_bindgen]
 pub struct Client {
-    client: pkarr::Client,
+    client: pakrr::Client,
     timeout: std::time::Duration,
 }
 
@@ -57,7 +57,7 @@ impl Client {
         let timeout = Self::validate_and_create_timeout(timeout_ms)?;
 
         let relay_urls = Self::parse_relay_urls(relays)?;
-        let client = pkarr::Client::builder()
+        let client = pakrr::Client::builder()
             .relays(&relay_urls)
             .map_err(|e| {
                 ClientError::ConfigurationError(format!("Invalid relay configuration: {e}"))
@@ -108,7 +108,7 @@ impl Client {
 
         match self.client.resolve(&public_key, policy.into()).await {
             Ok(packet) => Ok(super::SignedPacket::from(packet).into()),
-            Err(pkarr::errors::ResolveError::NotFound) => Ok(JsValue::NULL),
+            Err(pakrr::errors::ResolveError::NotFound) => Ok(JsValue::NULL),
             Err(error) => Err(resolve_error(error)),
         }
     }
@@ -203,7 +203,7 @@ impl Client {
     }
 
     /// Parse and validate public key string
-    fn parse_public_key(public_key_str: &str) -> Result<pkarr::PublicKey, JsValue> {
+    fn parse_public_key(public_key_str: &str) -> Result<pakrr::PublicKey, JsValue> {
         if public_key_str.trim().is_empty() {
             return Err(ClientError::ValidationError {
                 context: "public key".to_string(),
@@ -212,7 +212,7 @@ impl Client {
             .into());
         }
 
-        pkarr::PublicKey::try_from(public_key_str).map_err(|e| {
+        pakrr::PublicKey::try_from(public_key_str).map_err(|e| {
             ClientError::ParseError {
                 input_type: "public key".to_string(),
                 message: e.to_string(),

@@ -1,5 +1,5 @@
 /**
- * Edge Cases Tests for Pkarr WASM
+ * Edge Cases Tests for Pakrr WASM
  * 
  * Tests boundary conditions, error scenarios, and edge cases
  */

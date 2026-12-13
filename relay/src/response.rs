@@ -4,7 +4,7 @@ use http::{
     StatusCode,
 };
 use httpdate::HttpDate;
-use pkarr::{SignedPacket, StoredNodeCount, Timestamp, PKARR_DHT_STORED_NODES};
+use pakrr::{SignedPacket, StoredNodeCount, Timestamp, PAKRR_DHT_STORED_NODES};
 
 pub(crate) struct PutResponse {
     stored_on: StoredNodeCount,
@@ -20,7 +20,7 @@ impl IntoResponse for PutResponse {
     fn into_response(self) -> axum::response::Response {
         (
             StatusCode::NO_CONTENT,
-            [(PKARR_DHT_STORED_NODES, self.stored_on.to_string())],
+            [(PAKRR_DHT_STORED_NODES, self.stored_on.to_string())],
         )
             .into_response()
     }
@@ -104,7 +104,7 @@ mod tests {
     use std::time::SystemTime;
 
     use super::*;
-    use pkarr::Keypair;
+    use pakrr::Keypair;
 
     fn signed_packet(timestamp: Timestamp) -> SignedPacket {
         SignedPacket::builder()

@@ -7,7 +7,7 @@ use crate::dns;
 #[derive(Default)]
 #[wasm_bindgen]
 pub struct SignedPacketBuilder {
-    inner: pkarr::SignedPacketBuilder,
+    inner: pakrr::SignedPacketBuilder,
 }
 
 #[wasm_bindgen]
@@ -197,7 +197,7 @@ impl SignedPacketBuilder {
 
     /// Clear all records from the builder
     pub fn clear(&mut self) {
-        self.inner = pkarr::SignedPacket::builder();
+        self.inner = pakrr::SignedPacket::builder();
     }
 
     /// Create a new builder instance (static method)

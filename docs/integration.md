@@ -1,6 +1,6 @@
-# Pkarr Integration Guide
+# Pakrr Integration Guide
 
-This guide covers production integration patterns for pkarr. For basic usage,
+This guide covers production integration patterns for pakrr. For basic usage,
 see the [quickstart](./quickstart.md). For feature flag selection, see
 [features](./features.md).
 
@@ -11,7 +11,7 @@ Use `Client::builder()` to customize the client for your environment.
 ### Backend Configuration
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 
 // Default: both DHT and relays enabled
 let client = Client::builder().build()?;
@@ -52,11 +52,11 @@ let client = Client::builder()
 Calling `build()` after `no_default_network()` without configuring at least one
 backend returns `BuildError::NoNetwork`.
 
-For a private DHT, customize `pkarr::dht::DhtConfig` through
+For a private DHT, customize `pakrr::dht::DhtConfig` through
 `ClientBuilder::dht` when needed:
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 
 let client = Client::builder()
     .no_default_network()
@@ -74,7 +74,7 @@ against a network separate from the default seed nodes.
 ### Cache Configuration
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 use std::sync::Arc;
 
 // Adjust in-memory cache size (default: 1000 entries)
@@ -88,7 +88,7 @@ let client = Client::builder()
     .build()?;
 
 // Custom cache implementation
-let custom_cache: Arc<dyn pkarr::Cache> = /* ... */;
+let custom_cache: Arc<dyn pakrr::Cache> = /* ... */;
 let client = Client::builder()
     .cache(custom_cache)
     .build()?;
@@ -105,14 +105,14 @@ client will not use it automatically. Enable the feature, create an
 
 ```toml
 [dependencies]
-pkarr = { version = "7", features = ["lmdb-cache"] }
+pakrr = { version = "7", features = ["lmdb-cache"] }
 ```
 
 ```rust
-use pkarr::{extra::lmdb_cache::LmdbCache, Client};
+use pakrr::{extra::lmdb_cache::LmdbCache, Client};
 use std::{path::Path, sync::Arc};
 
-let cache = unsafe { LmdbCache::open(Path::new("./pkarr-cache"), 1000)? };
+let cache = unsafe { LmdbCache::open(Path::new("./pakrr-cache"), 1000)? };
 let client = Client::builder()
     .cache(Arc::new(cache))
     .build()?;
@@ -123,7 +123,7 @@ let client = Client::builder()
 TTL bounds control when cached packets are considered expired.
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 
 let client = Client::builder()
     // Minimum time before a packet is considered expired
@@ -136,7 +136,7 @@ let client = Client::builder()
 ### Timeout Configuration
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 use std::time::Duration;
 
 let client = Client::builder()
@@ -160,14 +160,14 @@ same duration. The legacy method remains available and sets both timeouts;
 later setters take precedence for the backend they configure.
 
 A custom `reqwest::Client` can configure relay HTTP behavior such as proxies or
-default headers, while Pkarr applies `relay_request_timeout` to each request:
+default headers, while Pakrr applies `relay_request_timeout` to each request:
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 use std::time::Duration;
 
 let http_client = reqwest::Client::builder()
-    .user_agent("my-pkarr-client/1.0")
+    .user_agent("my-pakrr-client/1.0")
     .build()?;
 
 let client = Client::builder()
@@ -186,7 +186,7 @@ in the application.
 When using the `endpoints` feature for service discovery:
 
 ```rust
-use pkarr::Client;
+use pakrr::Client;
 
 let client = Client::builder()
     .max_recursion_depth(7)  // Limit CNAME/alias chain depth
@@ -195,10 +195,10 @@ let client = Client::builder()
 
 ## Async Runtime Support
 
-Pkarr provides an async API.
+Pakrr provides an async API.
 
 ```rust
-use pkarr::{Client, PublicKey, ResolvePolicy};
+use pakrr::{Client, PublicKey, ResolvePolicy};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -210,8 +210,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Pkarr uses `async_compat` internally. If no Tokio runtime is detected, it
-automatically wraps futures for compatibility. This means pkarr works with
+Pakrr uses `async_compat` internally. If no Tokio runtime is detected, it
+automatically wraps futures for compatibility. This means pakrr works with
 async-std, smol, or any other executor.
 
 ## WASM/Browser Integration
@@ -220,7 +220,7 @@ async-std, smol, or any other executor.
 
 ```toml
 [dependencies]
-pkarr = { version = "7", default-features = false, features = ["relays"] }
+pakrr = { version = "7", default-features = false, features = ["relays"] }
 ```
 
 ### Constraints
@@ -237,7 +237,7 @@ availability, implement periodic republishing.
 ### Basic Republishing Loop
 
 ```rust
-use pkarr::{errors::PublishError, Client, SignedPacket};
+use pakrr::{errors::PublishError, Client, SignedPacket};
 use std::time::Duration;
 
 async fn republish_loop(
@@ -266,7 +266,7 @@ async fn republish_loop(
 
 ### Updating a Published Packet
 
-`pkarr::Timestamp` stores Unix time in microseconds. `Timestamp::now()` returns
+`pakrr::Timestamp` stores Unix time in microseconds. `Timestamp::now()` returns
 increasing values within one process, even if the wall clock moves backward.
 It does not coordinate timestamps across processes or restarts. When updating
 an existing packet, choose a timestamp above the highest observed sequence, as
@@ -278,7 +278,7 @@ time, serialize the complete resolve, build, and publish sequence, for example
 with a single-permit semaphore per public key.
 
 ```rust
-use pkarr::{
+use pakrr::{
     errors::ResolveError, Client, Keypair, ResolvePolicy, SignedPacket, Timestamp,
 };
 use std::io;
@@ -301,7 +301,7 @@ async fn republish_update(
     let next_sequence = observed_sequence
         .checked_add(1)
         .filter(|sequence| *sequence <= i64::MAX as u64)
-        .ok_or_else(|| io::Error::other("Pkarr sequence is exhausted"))?;
+        .ok_or_else(|| io::Error::other("Pakrr sequence is exhausted"))?;
     let timestamp = Timestamp::from(Timestamp::now().as_u64().max(next_sequence));
 
     let packet = SignedPacket::builder()
@@ -330,10 +330,10 @@ Use `ResolvePolicy::NetworkOnly` when you need the most recent network state,
 for example before rebuilding and publishing an updated packet. Handle
 `ResolveError::InvalidSignedPacket` separately from `ResolveError::NotFound`:
 the former reports a newer mutable-item sequence that did not contain a valid
-PKARR packet and must not be interpreted as an unused key.
+PAKRR packet and must not be interpreted as an unused key.
 
 ## Next Steps
 
-- [API Documentation](https://docs.rs/pkarr/latest/pkarr/) - Complete API reference
-- [Examples](https://github.com/pubky/pkarr/tree/main/pkarr/examples) - Working code samples
-- [Pkarr Relay](https://github.com/pubky/pkarr/tree/main/relay) - Run your own relay
+- [API Documentation](https://docs.rs/pakrr/latest/pakrr/) - Complete API reference
+- [Examples](https://github.com/fiatjaf/pakrr/tree/main/pakrr/examples) - Working code samples
+- [Pakrr Relay](https://github.com/fiatjaf/pakrr/tree/main/relay) - Run your own relay

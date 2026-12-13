@@ -9,7 +9,7 @@ use governor::{
     state::keyed::DashMapStateStore,
     RateLimiter,
 };
-use pkarr::dht::{DhtConfig, RequestFilter};
+use pakrr::dht::{DhtConfig, RequestFilter};
 use serde::{Deserialize, Serialize};
 use tower_governor::governor::{GovernorConfig, GovernorConfigBuilder};
 use tower_governor::GovernorLayer;
@@ -229,7 +229,7 @@ mod tests {
 
     #[tokio::test]
     async fn dht_quota_applies_without_a_peer_filter() {
-        let mut dht = pkarr::dht::DhtConfig::default();
+        let mut dht = pakrr::dht::DhtConfig::default();
         let config = RateLimiterConfig {
             dht_quota: "1r/h".parse().unwrap(),
             ..Default::default()

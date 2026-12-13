@@ -1,5 +1,5 @@
 /**
- * Integration Tests for Pkarr WASM
+ * Integration Tests for Pakrr WASM
  * 
  * Tests complete workflows with live network operations
  */

@@ -1,12 +1,12 @@
 use std::sync::{Arc, Mutex};
 
 use http::StatusCode;
-use pkarr::dht::{
+use pakrr::dht::{
     DhtClient, DhtInfo, PublishError as DhtPublishError, ResolveError as DhtResolveError,
     ResolveResponse,
 };
-use pkarr::extra::lmdb_cache::LmdbCache;
-use pkarr::{Cache, CacheKey, PublicKey, ResolvePolicy, SignedPacket, StoredNodeCount, Timestamp};
+use pakrr::extra::lmdb_cache::LmdbCache;
+use pakrr::{Cache, CacheKey, PublicKey, ResolvePolicy, SignedPacket, StoredNodeCount, Timestamp};
 
 use crate::error::Error;
 use crate::rate_limiting::UserDhtRateLimiter;
@@ -255,7 +255,7 @@ mod tests {
     use crate::error::Error;
     use axum::response::IntoResponse;
     use http::StatusCode;
-    use pkarr::{dht::ResolveError, Keypair, SignedPacket, Timestamp};
+    use pakrr::{dht::ResolveError, Keypair, SignedPacket, Timestamp};
 
     #[test]
     fn zero_timestamp_has_no_dht_lower_bound() {
@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert!(!response
             .headers()
-            .contains_key(pkarr::PKARR_INVALID_SIGNED_PACKET_SEQ));
+            .contains_key(pakrr::PAKRR_INVALID_SIGNED_PACKET_SEQ));
     }
 
     #[test]
@@ -304,7 +304,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert!(response
             .headers()
-            .contains_key(pkarr::PKARR_INVALID_SIGNED_PACKET_SEQ));
+            .contains_key(pakrr::PAKRR_INVALID_SIGNED_PACKET_SEQ));
     }
 
     #[test]
@@ -342,6 +342,6 @@ mod tests {
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert!(response
             .headers()
-            .contains_key(pkarr::PKARR_INVALID_SIGNED_PACKET_SEQ));
+            .contains_key(pakrr::PAKRR_INVALID_SIGNED_PACKET_SEQ));
     }
 }
