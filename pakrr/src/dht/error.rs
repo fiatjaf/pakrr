@@ -1,4 +1,4 @@
-use mainline::errors::PutMutableError;
+use nostrline::errors::PutMutableError;
 
 /// DHT publish error.
 #[derive(thiserror::Error, Debug, Clone, PartialEq, Eq, Hash)]
@@ -33,9 +33,9 @@ impl From<PutMutableError> for PublishError {
     fn from(value: PutMutableError) -> Self {
         match value {
             PutMutableError::Query(error) => match error {
-                mainline::errors::PutQueryError::Timeout => PublishError::Timeout,
-                mainline::errors::PutQueryError::NoClosestNodes => PublishError::NoClosestNodes,
-                mainline::errors::PutQueryError::ErrorResponse(error) => {
+                nostrline::errors::PutQueryError::Timeout => PublishError::Timeout,
+                nostrline::errors::PutQueryError::NoClosestNodes => PublishError::NoClosestNodes,
+                nostrline::errors::PutQueryError::ErrorResponse(error) => {
                     PublishError::ErrorResponse {
                         code: error.code,
                         description: error.description,
@@ -82,14 +82,14 @@ mod tests {
 
     #[test]
     fn latest_sequence_conflict_maps_to_not_most_recent() {
-        let error = PutMutableError::Concurrency(mainline::errors::ConcurrencyError::ConflictRisk);
+        let error = PutMutableError::Concurrency(nostrline::errors::ConcurrencyError::ConflictRisk);
 
         assert_eq!(PublishError::from(error), PublishError::NotMostRecent);
     }
 
     #[test]
     fn timeout_maps_to_timeout() {
-        let error = PutMutableError::Query(mainline::errors::PutQueryError::Timeout);
+        let error = PutMutableError::Query(nostrline::errors::PutQueryError::Timeout);
 
         assert_eq!(PublishError::from(error), PublishError::Timeout);
     }

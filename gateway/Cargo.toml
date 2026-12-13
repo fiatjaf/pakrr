@@ -13,7 +13,7 @@ default-run = "pakrr-gateway"
 license = "MIT"
 homepage = "https://pkdns.net"
 repository = "https://github.com/fiatjaf/pakrr"
-keywords = ["pakrr", "gateway", "mainline", "dht"]
+keywords = ["pakrr", "gateway", "nostrline", "dht"]
 categories = ["network-programming"]
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -21,7 +21,7 @@ categories = ["network-programming"]
 [dependencies]
 anyhow = "1"
 axum = "0.8"
-mainline = { workspace = true, optional = true }
+nostrline = { workspace = true, optional = true }
 tokio = { version = "1", features = [
     "fs",
     "macros",
@@ -52,11 +52,11 @@ pakrr = { path = "../pakrr", version = "9.0", default-features = false, features
 
 [dev-dependencies]
 h2 = "0.4"
-mainline = { workspace = true }
+nostrline = { workspace = true }
 reqwest = { workspace = true }
 
 [features]
-testnet = ["dep:mainline"]
+testnet = ["dep:nostrline"]
 
 [package.metadata.docs.rs]
 all-features = true

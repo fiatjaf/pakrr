@@ -9,11 +9,11 @@ authors = [
   "dzdidi <denys@synonym.to>",
 ]
 edition = "2021"
-description = "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over Mainline DHT"
+description = "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over the nostrline DHT"
 homepage = "https://pkdns.net"
 repository = "https://github.com/fiatjaf/pakrr"
 license = "MIT"
-keywords = ["mainline", "dht", "dns", "decentralized", "identity"]
+keywords = ["nostrline", "dht", "dns", "decentralized", "identity"]
 categories = ["network-programming"]
 
 [dependencies]
@@ -55,7 +55,7 @@ getrandom = { version = "0.4", default-features = false }
 tracing = { version = "0.1", optional = true }
 
 # feat: dht dependencies
-mainline = { workspace = true, optional = true }
+nostrline = { workspace = true, optional = true }
 
 # feat: gateway dependencies
 reqwest = { workspace = true, optional = true }
@@ -119,8 +119,8 @@ signed_packet = [
 ]
 
 # Clients
-## Enable the [Client] with `masterline` DHT support.
-dht = ["dep:mainline", "__client"]
+## Enable the [Client] with `nostrline` DHT support.
+dht = ["dep:nostrline", "__client"]
 ## Enables [Client] with [Gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
 gateways = ["dep:url", "dep:reqwest", "dep:futures-buffered", "__client"]
 

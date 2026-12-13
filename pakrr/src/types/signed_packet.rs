@@ -214,7 +214,7 @@ pub struct SignedPacket {
 impl SignedPacket {
     /// Maximum legal size of the binary representation of a SignedPacket.
     ///
-    /// Calculated from the maximum size of a value in Mainline DHT's mutable values; 1000 bytes,
+    /// Calculated from the maximum size of a value in nostrline DHT's mutable values; 1000 bytes,
     /// plus the number of bytes in a Signature (64), and a [Timestamp] (8) and a public key (32).
     pub const MAX_BYTES: u64 = HEADER_LENGTH as u64 + 1000;
 

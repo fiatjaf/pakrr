@@ -71,7 +71,7 @@ Implementations should verify the following upon receiving a candidate signed pa
 
 ## Publishing and resolving
 
-Signed packets are published and resolved through a Mainline-compatible DHT using the [BEP44](https://www.bittorrent.org/beps/bep_0044.html) mutable-item message format, with the Nostr event signature above in place of BEP44's bencode signature.
+Signed packets are published and resolved through the nostrline DHT using the [BEP44](https://www.bittorrent.org/beps/bep_0044.html) mutable-item message format, with the Nostr event signature above in place of BEP44's bencode signature.
 
 To publish a signed packet, it should be converted to a DHT `put message` arguments:
 

@@ -62,7 +62,7 @@ impl Default for DhtConfig {
 }
 
 impl DhtConfig {
-    pub(super) fn into_mainline(self) -> mainline::Config {
+    pub(super) fn into_nostrline(self) -> nostrline::Config {
         let bootstrap = match self.bootstrap {
             Some(nodes) => nodes.into_iter().map(|node| node.to_string()).collect(),
             None => DEFAULT_BOOTSTRAP_NODES
@@ -71,7 +71,7 @@ impl DhtConfig {
                 .collect(),
         };
 
-        let mut config = mainline::Config {
+        let mut config = nostrline::Config {
             bootstrap,
             port: self.port,
             server_mode: self.server_mode,
@@ -80,8 +80,8 @@ impl DhtConfig {
         };
 
         if let Some(filter) = self.request_filter {
-            config.server_settings = mainline::ServerSettings {
-                filter: Box::new(MainlineRequestFilter(filter)),
+            config.server_settings = nostrline::ServerSettings {
+                filter: Box::new(NostrlineRequestFilter(filter)),
                 ..Default::default()
             };
         }
@@ -91,16 +91,16 @@ impl DhtConfig {
 }
 
 #[derive(Clone, Debug)]
-struct MainlineRequestFilter(Arc<dyn RequestFilter>);
+struct NostrlineRequestFilter(Arc<dyn RequestFilter>);
 
-impl MainlineRequestFilter {
+impl NostrlineRequestFilter {
     fn is_allowed(&self, from: SocketAddrV4) -> bool {
         self.0.allow_request(from)
     }
 }
 
-impl mainline::RequestFilter for MainlineRequestFilter {
-    fn allow_request(&self, _request: &mainline::RequestSpecific, from: SocketAddrV4) -> bool {
+impl nostrline::RequestFilter for NostrlineRequestFilter {
+    fn allow_request(&self, _request: &nostrline::RequestSpecific, from: SocketAddrV4) -> bool {
         self.is_allowed(from)
     }
 }
@@ -111,16 +111,16 @@ mod tests {
 
     #[test]
     fn defaults_to_secp256k1_bootstrap_nodes() {
-        let mainline = DhtConfig::default().into_mainline();
+        let nostrline = DhtConfig::default().into_nostrline();
 
         assert_eq!(
-            mainline.bootstrap,
+            nostrline.bootstrap,
             vec!["njump.me:6881", "cantillon.fiatjaf.com:6881"]
         );
     }
 
     #[test]
-    fn converts_client_configuration_to_mainline() {
+    fn converts_client_configuration_to_nostrline() {
         let bootstrap = "127.0.0.1:6881".parse().unwrap();
         let config = DhtConfig {
             port: Some(6881),
@@ -132,12 +132,12 @@ mod tests {
             ..Default::default()
         };
 
-        let mainline = config.into_mainline();
+        let nostrline = config.into_nostrline();
 
-        assert_eq!(mainline.port, Some(6881));
-        assert_eq!(mainline.public_ip, Some("203.0.113.10".parse().unwrap()));
-        assert_eq!(mainline.bootstrap, vec![bootstrap.to_string()]);
-        assert!(mainline.server_mode);
+        assert_eq!(nostrline.port, Some(6881));
+        assert_eq!(nostrline.public_ip, Some("203.0.113.10".parse().unwrap()));
+        assert_eq!(nostrline.bootstrap, vec![bootstrap.to_string()]);
+        assert!(nostrline.server_mode);
     }
 
     #[derive(Debug)]
@@ -150,8 +150,8 @@ mod tests {
     }
 
     #[test]
-    fn mainline_request_filter_delegates_to_dht_filter() {
-        let filter = MainlineRequestFilter(Arc::new(LocalhostOnly));
+    fn nostrline_request_filter_delegates_to_dht_filter() {
+        let filter = NostrlineRequestFilter(Arc::new(LocalhostOnly));
 
         assert!(filter.is_allowed("127.0.0.1:6881".parse().unwrap()));
         assert!(!filter.is_allowed("203.0.113.10:6881".parse().unwrap()));

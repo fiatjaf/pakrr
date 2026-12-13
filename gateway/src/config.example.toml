@@ -19,7 +19,7 @@ client_identity = { mode = "direct" }
 # See docs/gateway-deployment.md for setup and migration from behind_proxy.
 
 # Internal DHT node configurations
-[masterline]
+[nostrline]
 # Maximum duration of an individual DHT request, in seconds. Defaults to 2.
 # This does not limit the total duration of a DHT operation.
 # The current implementation uses an adaptive timeout and ignores this value.
@@ -60,7 +60,7 @@ quota = "2r/s"
 # Optional HTTP request burst size. Defaults to the quota rate when omitted.
 burst = 10
 # Incoming DHT request quota per DHT peer IP address.
-# This is enforced by the internal masterline DHT node before handling requests
+# This is enforced by the internal nostrline DHT node before handling requests
 # from other DHT peers.
 dht_quota = "2r/s"
 # Optional incoming DHT request burst size.

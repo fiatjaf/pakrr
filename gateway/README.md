@@ -2,10 +2,10 @@
 
 Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
 secp256k1 (BIP340 x-only) keys and the
-[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+[nostrline](https://github.com/fiatjaf/nostrline) DHT (like Mainline, but with secp256k1/Nostr keys).
 
 The `pakrr-gateway` binary is an HTTP gateway and cache for publishing and
-resolving Pakrr packets through the masterline DHT. See
+resolving Pakrr packets through the nostrline DHT. See
 [how Pakrr gateways work](../design/gateways.md).
 
 ## Installation

@@ -126,7 +126,7 @@ mod tests {
     use crate::dns::rdata::SVCB;
     use crate::{Client, Keypair};
     use crate::{PublicKey, SignedPacket};
-    use mainline::Testnet;
+    use nostrline::Testnet;
 
     use std::future::Future;
     use std::net::{IpAddr, Ipv4Addr};

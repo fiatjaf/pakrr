@@ -20,10 +20,10 @@ pub(crate) enum Networks {
 
 /// Parameterized [`ClientBuilder`] with no default networks.
 ///
-/// Configures mainline, gateways, or both according to `networks`.
+/// Configures nostrline, gateways, or both according to `networks`.
 pub(crate) fn builder(
     _gateway: &Gateway,
-    testnet: &mainline::Testnet,
+    testnet: &nostrline::Testnet,
     networks: Networks,
 ) -> ClientBuilder {
     let mut builder = Client::builder();
@@ -73,7 +73,7 @@ pub(crate) fn builder(
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn publish_resolve(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&gateway, &testnet, networks).build().unwrap();
@@ -109,7 +109,7 @@ async fn publish_resolve(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn client_send(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&gateway, &testnet, networks).build().unwrap();
@@ -149,7 +149,7 @@ async fn client_send(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn return_expired_packet_fallback(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks)
@@ -188,7 +188,7 @@ async fn return_expired_packet_fallback(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn cache_first_rejects_network_packet_older_than_expired_cache(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let publisher = builder(&gateway, &testnet, networks).build().unwrap();
@@ -235,7 +235,7 @@ async fn cache_first_rejects_network_packet_older_than_expired_cache(#[case] net
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn network_only_ignores_newer_local_cache(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let publisher = builder(&gateway, &testnet, networks).build().unwrap();
@@ -274,7 +274,7 @@ async fn network_only_ignores_newer_local_cache(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn ttl_0_test(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks)
@@ -315,7 +315,7 @@ async fn ttl_0_test(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn not_found(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks).build().unwrap();
@@ -344,7 +344,7 @@ fn no_network() {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn repeated_publish_query(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks).build().unwrap();
@@ -772,7 +772,7 @@ async fn cache_first_waits_for_fresh_gateway_after_expired_response() {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn concurrent_resolve(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&gateway, &testnet, networks).build().unwrap();
@@ -811,7 +811,7 @@ async fn concurrent_resolve(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn concurrent_publish_same_packet(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks).build().unwrap();
@@ -844,7 +844,7 @@ async fn concurrent_publish_same_packet(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn concurrent_publish_of_different_packets(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks).build().unwrap();
@@ -892,7 +892,7 @@ async fn concurrent_publish_of_different_packets(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn conflict_302(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(10).unwrap();
+    let testnet = nostrline::Testnet::new(10).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let client = builder(&gateway, &testnet, networks).build().unwrap();
@@ -950,7 +950,7 @@ async fn gateway_publish_rejects_conflicting_gateway_quorum() {
 #[cfg(feature = "gateways")]
 #[tokio::test]
 async fn combined_publish_does_not_mask_gateway_concurrency_error() {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = spawn_publish_gateway(axum::http::StatusCode::CONFLICT);
 
     let client = Client::builder()
@@ -978,7 +978,7 @@ async fn combined_publish_does_not_mask_gateway_concurrency_error() {
 #[cfg(feature = "gateways")]
 #[tokio::test]
 async fn combined_publish_does_not_mask_dht_not_most_recent_after_gateway_success() {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = spawn_publish_gateway(axum::http::StatusCode::NO_CONTENT);
 
     let dht_client = Client::builder()
@@ -1035,7 +1035,7 @@ async fn combined_publish_does_not_mask_dht_not_most_recent_after_gateway_succes
 fn no_tokio(#[case] networks: Networks) {
     futures_lite::future::block_on(async {
         let (gateway, testnet) = async_compat::Compat::new(async {
-            let testnet = mainline::Testnet::new(5).unwrap();
+            let testnet = nostrline::Testnet::new(5).unwrap();
             let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
             (gateway, testnet)
@@ -1076,7 +1076,7 @@ fn no_tokio(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn zero_cache_size(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&gateway, &testnet, networks).build().unwrap();
@@ -1104,7 +1104,7 @@ async fn zero_cache_size(#[case] networks: Networks) {
 // #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 // #[tokio::test]
 // async fn clear_inflight_requests(#[case] networks: Networks) {
-//     let testnet = mainline::Testnet::new(5).unwrap();
+//     let testnet = nostrline::Testnet::new(5).unwrap();
 //     let gateway = Gateway::run_test(&testnet).await.unwrap();
 //
 //     let client = builder(&gateway, &testnet, networks).build().unwrap();
@@ -1134,7 +1134,7 @@ async fn zero_cache_size(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let a = builder(&gateway, &testnet, networks).build().unwrap();
@@ -1166,7 +1166,7 @@ async fn publish_resolve_most_recent_with_no_cache(#[case] networks: Networks) {
 #[cfg_attr(feature = "gateways", case::gateways(Networks::Gateways))]
 #[tokio::test]
 async fn republish_after_resolve(#[case] networks: Networks) {
-    let testnet = mainline::Testnet::new(5).unwrap();
+    let testnet = nostrline::Testnet::new(5).unwrap();
     let gateway = Gateway::run_test(&testnet.bootstrap).await.unwrap();
 
     let keypair = Keypair::random();
@@ -1197,7 +1197,7 @@ async fn republish_after_resolve(#[case] networks: Networks) {
 async fn discard_cache_with_zero_capacity() {
     use std::net::ToSocketAddrs;
 
-    let testnet = mainline::Testnet::new(2).unwrap();
+    let testnet = nostrline::Testnet::new(2).unwrap();
 
     // Create gateway
     let storage = std::env::temp_dir().join(Timestamp::now().to_string());

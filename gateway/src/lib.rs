@@ -272,7 +272,7 @@ impl Gateway {
     /// because the possible Undefined Behavior (UB) if the lock file is broken.
     #[cfg(feature = "testnet")]
     pub async unsafe fn run_testnet() -> anyhow::Result<Self> {
-        let testnet = mainline::Testnet::new(10)?;
+        let testnet = nostrline::Testnet::new(10)?;
 
         // Leaking the testnet to avoid dropping and shutting them down.
         for node in testnet.nodes {
@@ -301,10 +301,10 @@ impl Gateway {
 
 fn dht_config(config: &GatewayConfig) -> DhtConfig {
     let mut dht_config = DhtConfig::default();
-    dht_config.port = config.masterline.port;
-    dht_config.public_ip = config.masterline.public_ip;
-    dht_config.request_timeout = Duration::from_secs(config.masterline.request_timeout_seconds);
-    if let Some(bootstrap) = &config.masterline.bootstrap {
+    dht_config.port = config.nostrline.port;
+    dht_config.public_ip = config.nostrline.public_ip;
+    dht_config.request_timeout = Duration::from_secs(config.nostrline.request_timeout_seconds);
+    if let Some(bootstrap) = &config.nostrline.bootstrap {
         let bootstrap: Vec<&str> = bootstrap.iter().map(String::as_str).collect();
         dht_config.bootstrap = Some(to_socket_address_v4(&bootstrap));
     }
@@ -462,7 +462,7 @@ mod tests {
             Duration::from_secs(2)
         );
 
-        for input in ["", "[masterline]\nport = 6881"] {
+        for input in ["", "[nostrline]\nport = 6881"] {
             let config: crate::config::GatewayConfig = toml::from_str(input).unwrap();
             assert_eq!(dht_config(&config).request_timeout, Duration::from_secs(2));
         }
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn gateway_dht_timeout_uses_configured_seconds() {
         let config: crate::config::GatewayConfig =
-            toml::from_str("[masterline]\nrequest_timeout_seconds = 7").unwrap();
+            toml::from_str("[nostrline]\nrequest_timeout_seconds = 7").unwrap();
 
         assert_eq!(dht_config(&config).request_timeout, Duration::from_secs(7));
     }
@@ -480,7 +480,7 @@ mod tests {
     fn gateway_config_maps_public_ip_to_dht() {
         let config: crate::config::GatewayConfig = toml::from_str(
             r#"
-[masterline]
+[nostrline]
 public_ip = "203.0.113.10"
 "#,
         )
@@ -496,7 +496,7 @@ public_ip = "203.0.113.10"
     fn gateway_config_maps_bootstrap_to_dht() {
         let config: crate::config::GatewayConfig = toml::from_str(
             r#"
-[masterline]
+[nostrline]
 bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 "#,
         )
@@ -513,7 +513,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
     #[tokio::test]
     async fn cors_exposes_invalid_signed_packet_seq_header() {
-        let testnet = mainline::Testnet::new(2).unwrap();
+        let testnet = nostrline::Testnet::new(2).unwrap();
         let gateway = run_rate_limited_gateway(&testnet).await;
 
         let response = reqwest::Client::new()
@@ -544,7 +544,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
     #[tokio::test]
     async fn user_dht_rate_limit_only_blocks_dht_operations() {
-        let testnet = mainline::Testnet::new(2).unwrap();
+        let testnet = nostrline::Testnet::new(2).unwrap();
         let gateway = run_rate_limited_gateway(&testnet).await;
         let http = reqwest::Client::new();
         let keypair = Keypair::random();
@@ -605,7 +605,7 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
 
     #[tokio::test]
     async fn trusted_header_controls_user_dht_rate_limits() {
-        let testnet = mainline::Testnet::new(2).unwrap();
+        let testnet = nostrline::Testnet::new(2).unwrap();
         let gateway = run_rate_limited_gateway_with_identity(
             &testnet,
             crate::ClientIdentityConfig::HttpHeader {
@@ -669,12 +669,13 @@ bootstrap = ["203.0.113.10:6881", "203.0.113.20:6882"]
         }
     }
 
-    async fn run_rate_limited_gateway(testnet: &mainline::Testnet) -> Gateway {
-        run_rate_limited_gateway_with_identity(testnet, crate::ClientIdentityConfig::default()).await
+    async fn run_rate_limited_gateway(testnet: &nostrline::Testnet) -> Gateway {
+        run_rate_limited_gateway_with_identity(testnet, crate::ClientIdentityConfig::default())
+            .await
     }
 
     async fn run_rate_limited_gateway_with_identity(
-        testnet: &mainline::Testnet,
+        testnet: &nostrline::Testnet,
         identity: crate::ClientIdentityConfig,
     ) -> Gateway {
         let storage = std::env::temp_dir().join(format!("pakrr-gateway-{}", Timestamp::now()));

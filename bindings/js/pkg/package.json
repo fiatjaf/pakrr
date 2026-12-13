@@ -1,6 +1,6 @@
 {
   "name": "pakrr",
-  "description": "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over Mainline DHT",
+  "description": "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over the nostrline DHT",
   "version": "9.0.0",
   "license": "MIT",
   "repository": {

@@ -14,7 +14,7 @@ use crate::rate_limiting::RateLimiterConfig;
 
 pub const DEFAULT_CACHE_SIZE: usize = 1_000_000;
 /// Default HTTP port. This deliberately avoids `6881`, the default UDP port of
-/// masterline nodes.
+/// nostrline nodes.
 pub const DEFAULT_HTTP_PORT: u16 = 8080;
 pub const DEFAULT_HTTP_MAX_CONNECTIONS: usize = 1_024;
 pub const DEFAULT_HTTP_MAX_CONNECTION_AGE_SECONDS: u64 = 5 * 60;
@@ -25,7 +25,7 @@ pub struct GatewayConfig {
     #[serde(default)]
     pub http: HttpConfig,
     #[serde(default)]
-    pub masterline: MasterlineConfig,
+    pub nostrline: NostrlineConfig,
     pub rate_limiter: Option<RateLimiterConfig>,
     #[serde(default)]
     pub cache: CacheConfig,
@@ -35,7 +35,7 @@ impl Default for GatewayConfig {
     fn default() -> Self {
         Self {
             http: HttpConfig::default(),
-            masterline: MasterlineConfig::default(),
+            nostrline: NostrlineConfig::default(),
             rate_limiter: Some(RateLimiterConfig::default()),
             cache: CacheConfig::default(),
         }
@@ -93,7 +93,7 @@ impl Default for ClientIdentityConfig {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct MasterlineConfig {
+pub struct NostrlineConfig {
     pub port: Option<u16>,
     pub public_ip: Option<Ipv4Addr>,
     /// Bootstrap nodes for the DHT.
@@ -106,22 +106,22 @@ pub struct MasterlineConfig {
     ///
     /// The current DHT implementation uses an adaptive timeout and ignores
     /// this value.
-    #[serde(default = "default_masterline_request_timeout_seconds")]
+    #[serde(default = "default_nostrline_request_timeout_seconds")]
     pub request_timeout_seconds: u64,
 }
 
-impl Default for MasterlineConfig {
+impl Default for NostrlineConfig {
     fn default() -> Self {
         Self {
             port: None,
             public_ip: None,
             bootstrap: None,
-            request_timeout_seconds: default_masterline_request_timeout_seconds(),
+            request_timeout_seconds: default_nostrline_request_timeout_seconds(),
         }
     }
 }
 
-fn default_masterline_request_timeout_seconds() -> u64 {
+fn default_nostrline_request_timeout_seconds() -> u64 {
     2
 }
 

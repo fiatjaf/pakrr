@@ -563,27 +563,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dht"
-version = "8.0.0"
-dependencies = [
- "base64",
- "crc",
- "document-features",
- "dyn-clone",
- "flume",
- "futures-lite",
- "getrandom 0.4.3",
- "k256",
- "lru 0.13.0",
- "serde",
- "serde_bencode",
- "serde_bytes",
- "sha1_smol",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
 name = "diatomic-waker"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1557,6 +1536,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "38bf9645c8b145698bb0b18a4637dcacbc421ea49bef2317e4fd8065a387cf21"
 
 [[package]]
+name = "nostrline"
+version = "8.0.0"
+dependencies = [
+ "base64",
+ "crc",
+ "document-features",
+ "dyn-clone",
+ "flume",
+ "futures-lite",
+ "getrandom 0.4.3",
+ "k256",
+ "lru 0.13.0",
+ "serde",
+ "serde_bencode",
+ "serde_bytes",
+ "sha1_smol",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
 name = "nu-ansi-term"
 version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1625,7 +1625,6 @@ dependencies = [
  "cfg_aliases",
  "clap",
  "console_log",
- "dht",
  "document-features",
  "dyn-clone",
  "futures-buffered",
@@ -1638,6 +1637,7 @@ dependencies = [
  "k256",
  "log",
  "lru 0.19.2",
+ "nostrline",
  "page_size",
  "pakrr-gateway",
  "postcard",
@@ -1665,13 +1665,13 @@ dependencies = [
  "axum",
  "bytes",
  "clap",
- "dht",
  "governor",
  "h2",
  "http",
  "httpdate",
  "hyper-util",
  "ipnet",
+ "nostrline",
  "pakrr",
  "reqwest",
  "serde",

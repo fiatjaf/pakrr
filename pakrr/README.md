@@ -2,11 +2,11 @@
 
 Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
 secp256k1 (BIP340 x-only) keys and the
-[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+[nostrline](https://github.com/fiatjaf/nostrline) DHT (like Mainline, but with secp256k1/Nostr keys).
 
 This crate turns secp256k1 (BIP340 x-only) public keys into sovereign domain names. It creates
 and verifies signed DNS packets, then publishes and resolves them through the
-[masterline DHT](https://github.com/fiatjaf/masterline), HTTP gateways, or both.
+[nostrline DHT](https://github.com/fiatjaf/nostrline), HTTP gateways, or both.
 
 ## Installation
 

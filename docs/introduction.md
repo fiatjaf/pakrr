@@ -3,14 +3,15 @@
 > Public-Key Addressable Resource Records
 
 Pakrr is a system that turns secp256k1 (BIP340 x-only) public keys into sovereign, censorship-resistant
-top-level domains. By publishing DNS records to the Mainline DHT, a 15-year-old
-peer-to-peer network with over 10 million nodes, Pakrr enables anyone with a
+top-level domains. By publishing DNS records to nostrline, a DHT modeled on
+BitTorrent Mainline but using secp256k1/Nostr keys, Pakrr enables anyone with a
 private key to own their online identity without relying on registrars,
 platforms, or centralized authorities.
 
 Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
 secp256k1 (BIP340 x-only) keys and the
-[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+[nostrline](https://github.com/fiatjaf/nostrline) DHT (like Mainline, but with
+secp256k1/Nostr keys).
 
 ## The Problem
 
@@ -73,13 +74,13 @@ key. It can function as a TLD in URIs, allowing URLs like:
 https://npub1wmn7kc3qjll83v39ww3qfa2tmfduxz4826kxap6pqw878wc4dffq6efkuq
 ```
 
-### Mainline DHT for Discovery
+### nostrline DHT for Discovery
 
-Pakrr stores DNS records on the Mainline DHT, the same distributed hash table
-that powers trackerless BitTorrent. This network has been running for 15 years,
-hosts an estimated 10 million nodes, and has proven remarkably resilient. By
-building on existing infrastructure rather than bootstrapping a new network,
-Pakrr inherits battle-tested reliability.
+Pakrr stores DNS records on nostrline, a distributed hash table that follows the
+design of the one powering trackerless BitTorrent. It uses the same Kademlia
+routing and BEP 5 message format, but runs as its own network with
+secp256k1/Nostr keys for identities and signatures. Because it is a separate
+DHT, Pakrr records do not share routing space with BitTorrent Mainline.
 
 ### Standard DNS Records, Self-Signed
 
@@ -114,7 +115,7 @@ The timestamp ensures that newer records supersede older ones. The signature is
 a BIP340 signature over a NIP-01 Nostr event (kind `20007`, no tags) whose
 `created_at` is the timestamp in seconds and whose `content` is the
 base64-encoded DNS packet. That covers both the timestamp and the packet, preventing tampering.
-The 1000-byte limit on the DNS packet is a constraint of the Mainline DHT.
+The 1000-byte limit on the DNS packet is a constraint of the nostrline DHT.
 
 ### PublicKey Encoding
 
@@ -125,7 +126,7 @@ z-base32 encodings are still accepted when parsing.
 
 ### Ephemeral Storage and Republishing
 
-The Mainline DHT does not store data permanently. Records are dropped after
+The nostrline DHT does not store data permanently. Records are dropped after
 hours or days if not refreshed. This is a feature, not a bug: it prevents the
 network from accumulating stale data indefinitely.
 
@@ -170,7 +171,7 @@ chain.
 GNS is a sophisticated system with native support for petnames and complex
 identity delegation. However, it requires adopting the entire GNU net stack
 and has seen limited adoption. It also requires more storage and bandwidth
-from its DHT than the 1000-byte limit that Mainline enforces.
+from its DHT than the 1000-byte limit that nostrline enforces.
 
 Pakrr takes a minimalist approach: leverage existing infrastructure and leave
 petname systems to the application layer.
@@ -194,7 +195,7 @@ Pakrr makes explicit trade-offs in pursuit of simplicity and sovereignty.
 
 ### 1000-Byte Packet Limit
 
-The Mainline DHT limits mutable data to 1000 bytes. This is enough for several
+The nostrline DHT limits mutable data to 1000 bytes. This is enough for several
 DNS records but not for storing large amounts of data. Pakrr is a discovery
 layer, not a storage platform. Use your records to point to where your data
 actually lives.
@@ -234,9 +235,10 @@ to be found online. Cryptographic keys make this possible.
 
 ### Build on Existing Infrastructure
 
-Rather than bootstrapping a new network and hoping for adoption, Pakrr builds
-on the Mainline DHT. This network already exists, already works, and already
-has millions of participants. Pakrr simply uses it for a new purpose.
+Rather than inventing a new discovery protocol, Pakrr builds on the proven
+Kademlia design of BitTorrent Mainline. nostrline is a separate network with
+secp256k1/Nostr keys, so Pakrr gets a battle-tested DHT model without competing
+with BitTorrent's routing space.
 
 ### Minimalism Over Features
 

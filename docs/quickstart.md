@@ -85,7 +85,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Publishing sends your signed packet to the Mainline DHT and configured
+Publishing sends your signed packet to the nostrline DHT and configured
 gateways. The returned `stored_on` value means the packet was stored on **at
 least** that many DHT nodes. When several publishing backends are configured,
 the client uses the maximum count reported by any successful backend, not the

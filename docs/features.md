@@ -45,7 +45,7 @@ Provides:
 
 ### `dht`
 
-Direct Mainline DHT access for publishing and resolving records.
+Direct nostrline DHT access for publishing and resolving records.
 
 ```toml
 pakrr = { version = "7", default-features = false, features = ["dht"] }

@@ -1,6 +1,6 @@
 use futures_lite::{Stream, StreamExt};
 use k256::schnorr::Signature;
-use mainline::{
+use nostrline::{
     async_dht::{AsyncDht, GetStream},
     Dht, MutableItem,
 };
@@ -18,7 +18,7 @@ pub struct DhtClient {
 impl DhtClient {
     /// Build a DHT client from pakrr's DHT configuration.
     pub fn build(config: DhtConfig) -> Result<Self, std::io::Error> {
-        let dht = Dht::new(config.into_mainline())?;
+        let dht = Dht::new(config.into_nostrline())?;
         Ok(Self {
             inner: dht.as_async(),
         })
@@ -196,7 +196,7 @@ fn completed_resolve_result(
 
 #[cfg(test)]
 mod tests {
-    use mainline::MutableItem;
+    use nostrline::MutableItem;
 
     use crate::{Keypair, SignedPacket};
 

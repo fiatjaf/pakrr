@@ -2,9 +2,9 @@
 
 Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
 secp256k1 (BIP340 x-only) keys and the
-[masterline](https://github.com/fiatjaf/masterline) DHT (a fork of mainline).
+[nostrline](https://github.com/fiatjaf/nostrline) DHT (like Mainline, but with secp256k1/Nostr keys).
 
-Public-Key Addressable Resource Records for publishing and resolving DNS packets over [masterline DHT](https://github.com/fiatjaf/masterline)
+Public-Key Addressable Resource Records for publishing and resolving DNS packets over [nostrline DHT](https://github.com/fiatjaf/nostrline)
 
 ### 📦 Installation
 
