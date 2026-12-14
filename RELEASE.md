@@ -7,16 +7,16 @@ repository. All packages follow [Semantic Versioning][semver].
 
 ## Packages
 
-| Package         | Location                       | Registry  |
-| --------------- | ------------------------------ | --------- |
-| `pakrr`         | `pakrr/Cargo.toml`             | crates.io |
-| `pakrr-gateway` | `gateway/Cargo.toml`           | crates.io |
-| `pakrr` (npm)   | `bindings/js/pkg/package.json` | npm       |
+| Package         | Location                       | Registry |
+| --------------- | ------------------------------ | -------- |
+| `pakrr`         | `pakrr/Cargo.toml`             | —        |
+| `pakrr-gateway` | `gateway/Cargo.toml`           | —        |
+| `pakrr` (npm)   | `bindings/js/pkg/package.json` | npm      |
 
-`pakrr` is the primary crate. A single GitHub release publishes all three
-packages. The npm package uses the same version as `pakrr`, while
-`pakrr-gateway` is versioned independently. A major gateway release can ship
-alongside a patch release of `pakrr`.
+`pakrr` is the primary crate. A single GitHub release publishes the npm
+package and attaches the gateway binaries. The npm package uses the same
+version as `pakrr`, while `pakrr-gateway` is versioned independently. A major
+gateway release can ship alongside a patch release of `pakrr`.
 
 ## Semantic Versioning
 
@@ -27,7 +27,7 @@ Every version bump must follow semver strictly:
 - **Patch** -- bug fixes, no API changes.
 
 Pre-release versions (e.g. `5.1.0-rc.1`, `0.1.4-rc.3`) are
-allowed for early testing on npm or crates.io.
+allowed for early testing on npm.
 
 ## Files to Update
 
@@ -53,8 +53,7 @@ packages correctly **before** opening the PR.
 
 ```sh
 # Rust crates
-cargo publish -p pakrr --dry-run
-cargo publish -p pakrr-gateway --dry-run
+cargo check --locked
 
 # JS bindings
 cd bindings/js/pkg && npm run build
@@ -82,34 +81,33 @@ Get the PR reviewed and merge it into `main`.
 
 Create the release on the GitHub website -- this also creates the git tag in
 one step. The tag matches the `pakrr` and npm versions. For example, `v8.0.2`
-can publish `pakrr` 8.0.2 to crates.io, `pakrr-gateway` 3.0.0, and the npm
-package `pakrr` 8.0.2.
+can release `pakrr` 8.0.2, `pakrr-gateway` 3.0.0, and the npm package `pakrr`
+8.0.2.
 
 1. Go to **Releases > Draft a new release**.
 2. Click **Choose a tag**, type `v8.0.2`, and select
    **Create new tag: v8.0.2 on publish**.
 3. Set the target branch to `main`.
 4. Set the release title to the tag name.
-5. Click **Publish release**. The release workflow generates the changelog
-   from Git history and adds it to the release description.
+5. Click **Publish release**. The release workflow adds the package
+   versions to the release description.
 
-There is no changelog file; the GitHub release is the canonical
-record of what changed. Publishing a `v*` tag triggers the release workflow,
-which validates the tag, publishes all three packages, and attaches gateway
-binary archives for Linux amd64/arm64, Windows amd64, and macOS amd64/arm64
-to the GitHub release. The release notes list each package version.
+There is no changelog file. Publishing a `v*` tag triggers the release
+workflow, which validates the tag, publishes the npm package, and attaches
+gateway binary archives for Linux amd64/arm64, Windows amd64, and macOS
+amd64/arm64 to the GitHub release. The release notes list each package
+version.
 
 ### 5. Publish packages
 
-The release workflow publishes `pakrr` before `pakrr-gateway` so the gateway's
-dependency is available on crates.io. It also builds and publishes the npm
-package with provenance. Stable npm versions use the `latest` dist-tag;
-prereleases use `next`. The gateway Docker image uses the GitHub release tag; the
-release notes identify the gateway crate version.
+The release workflow builds and publishes the npm package with provenance.
+Stable npm versions use the `latest` dist-tag; prereleases use `next`. The
+gateway Docker image uses the GitHub release tag; the release notes identify
+the gateway crate version.
 
-Before the first automated release, configure trusted publishing for the `pakrr`
-and `pakrr-gateway` crates on crates.io and for the `pakrr` package on npm. Each
-publisher must trust `.github/workflows/release.yml` in this repository.
+Before the first automated release, configure trusted publishing for the
+`pakrr` package on npm. The publisher must trust
+`.github/workflows/release.yml` in this repository.
 
 npm trusted publishing requires the package to already exist, so claim the
 `pakrr` name with one manual `npm publish` from `bindings/js/pkg` (or a granular
@@ -139,10 +137,9 @@ GNU builds need MinGW.
 [ ] Gateway's pakrr dependency requirement updated to the new pakrr version
 [ ] bindings/js/pkg/package.json version matches pakrr
 [ ] Cargo.lock updated (cargo check)
-[ ] Dry run passed (cargo publish --dry-run, npm build)
+[ ] Dry run passed (cargo check, npm build)
 [ ] PR opened, reviewed, and merged
 [ ] GitHub release created (tag + release notes)
-[ ] Release workflow published both crates to crates.io
 [ ] Release workflow published the npm package
 [ ] Gateway binary archives attached to the GitHub release
 [ ] Gateway Docker image published with the GitHub release tag

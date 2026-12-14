@@ -123,19 +123,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Generate changelog
-        id: changelog
-        uses: requarks/changelog-action@v1
-        with:
-          token: ${{ github.token }}
-          tag: ${{ github.ref_name }}
-          excludeTypes: ""
-          useGitmojis: false
-      - name: Add package versions to release notes
+      - name: Generate release notes
         env:
-          CHANGELOG: ${{ steps.changelog.outputs.changes }}
           GATEWAY_VERSION: ${{ needs.validate.outputs.gateway_version }}
           NPM_VERSION: ${{ needs.validate.outputs.npm_version }}
         run: |
@@ -143,8 +132,7 @@ jobs:
             printf '## Package versions\n\n'
             printf -- '- pakrr: %s\n' "${GITHUB_REF_NAME#v}"
             printf -- '- pakrr-gateway: %s\n' "$GATEWAY_VERSION"
-            printf -- '- pakrr (npm): %s\n\n' "$NPM_VERSION"
-            printf '%s\n' "$CHANGELOG"
+            printf -- '- pakrr (npm): %s\n' "$NPM_VERSION"
           } > release-notes.md
       - uses: actions/download-artifact@v8
         with:
@@ -157,40 +145,6 @@ jobs:
           body_path: release-notes.md
           files: artifacts/*
           prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
-
-  publish-pakrr:
-    name: Publish pakrr to crates.io
-    needs: release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: rust-lang/crates-io-auth-action@v1
-        id: auth
-      - name: Publish pakrr
-        run: cargo publish -p pakrr --locked
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-
-  publish-gateway:
-    name: Publish pakrr-gateway to crates.io
-    needs: publish-pakrr
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: rust-lang/crates-io-auth-action@v1
-        id: auth
-      - name: Publish pakrr-gateway
-        run: cargo publish -p pakrr-gateway --locked
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
   publish-npm:
     name: Publish to npm
