@@ -116,11 +116,20 @@ npm trusted publishing requires the package to already exist, so claim the
 automation token) before switching the workflow over to OIDC publishing. The
 name is currently unclaimed on the public registry.
 
-The macOS builds use the private GHCR images listed in `Cross.toml`, shared
-with `pubky-homeserver`. Grant `fiatjaf/pakrr` Actions access to both packages
-in their GitHub package settings. For local builds, authenticate to `ghcr.io`
-with an account that can pull these images before running
-`.scripts/build-gateway-artifacts.sh`.
+Release binaries are built natively, without `cross` or Docker: Linux amd64
+and arm64 on Ubuntu with musl, Windows amd64 on Windows with MinGW, and macOS
+arm64/amd64 on macOS. To build locally, install the target with
+`rustup target add <target>` and run
+`.scripts/build-gateway-artifacts.sh <target> <platform>` on a compatible host.
+For example:
+
+```sh
+rustup target add x86_64-unknown-linux-musl
+.scripts/build-gateway-artifacts.sh x86_64-unknown-linux-musl linux-amd64
+```
+
+Linux musl builds need `musl-tools` (or a native musl toolchain); Windows
+GNU builds need MinGW.
 
 ## Checklist
 

@@ -1,42 +1,48 @@
 #!/usr/bin/env bash
+#
+# Build and package the pakrr-gateway binary for one Rust target.
+#
+# Usage: .scripts/build-gateway-artifacts.sh <rust-target> <platform>
+#   e.g. .scripts/build-gateway-artifacts.sh x86_64-unknown-linux-musl linux-amd64
+#
+# The target must be buildable on the current host (use the matching OS/arch)
+# and installed via rustup.
 
 set -euo pipefail
 
-if ! command -v cross >/dev/null 2>&1; then
-    echo "cross is required to build release binaries for multiple targets" >&2
+if [[ $# -ne 2 ]]; then
+    echo "usage: $0 <rust-target> <platform>" >&2
     exit 1
 fi
 
+TARGET=$1
+PLATFORM=$2
+
 VERSION=$(cargo pkgid -p pakrr-gateway | sed 's/.*#//;s/.*@//')
 ARTIFACTS_DIR=target/github-release
+ARCHIVE_NAME="pakrr-gateway-v${VERSION}-${PLATFORM}"
+STAGING_DIR="$ARTIFACTS_DIR/$ARCHIVE_NAME"
+BINARY_NAME=pakrr-gateway
+if [[ "$TARGET" == *-windows-* ]]; then
+    BINARY_NAME=pakrr-gateway.exe
+fi
+
 mkdir -p "$ARTIFACTS_DIR"
-rm -f "$ARTIFACTS_DIR"/*.tar.gz
+rm -rf "$STAGING_DIR" "$ARTIFACTS_DIR/$ARCHIVE_NAME.tar.gz"
 
-build_target() {
-    local target=$1
-    local platform=$2
-    local archive_name="pakrr-gateway-v${VERSION}-${platform}"
-    local staging_dir="$ARTIFACTS_DIR/$archive_name"
-    # Keep host build scripts separate across images with different libc versions.
-    local target_dir="target/cross/$target"
-    local binary_name=pakrr-gateway
-    if [[ "$target" == *-windows-* ]]; then
-        binary_name=pakrr-gateway.exe
-    fi
+# Linking with a system musl-gcc can produce a static-PIE binary with a
+# PT_INTERP pointing at the musl loader, which crashes on startup when no
+# matching loader is installed. Build a plain static executable instead.
+if [[ "$TARGET" == *-linux-musl ]]; then
+    export RUSTFLAGS="${RUSTFLAGS:-} -C relocation-model=static -C link-arg=-no-pie"
+fi
 
-    echo "Building pakrr-gateway for $target"
-    CARGO_TARGET_DIR="$target_dir" cross build -p pakrr-gateway --release --locked --target "$target"
+echo "Building pakrr-gateway for $TARGET"
+cargo build -p pakrr-gateway --release --locked --target "$TARGET"
 
-    mkdir -p "$staging_dir"
-    cp "$target_dir/$target/release/$binary_name" "$staging_dir/"
-    tar -C "$ARTIFACTS_DIR" -czf "$ARTIFACTS_DIR/$archive_name.tar.gz" "$archive_name"
-    rm -rf "$staging_dir"
-}
+mkdir -p "$STAGING_DIR"
+cp "target/$TARGET/release/$BINARY_NAME" "$STAGING_DIR/"
+tar -C "$ARTIFACTS_DIR" -czf "$ARTIFACTS_DIR/$ARCHIVE_NAME.tar.gz" "$ARCHIVE_NAME"
+rm -rf "$STAGING_DIR"
 
-build_target aarch64-unknown-linux-musl linux-arm64
-build_target x86_64-unknown-linux-musl linux-amd64
-build_target x86_64-pc-windows-gnu windows-amd64
-build_target aarch64-apple-darwin osx-arm64
-build_target x86_64-apple-darwin osx-amd64
-
-ls -lh "$ARTIFACTS_DIR"
+ls -lh "$ARTIFACTS_DIR/$ARCHIVE_NAME.tar.gz"
