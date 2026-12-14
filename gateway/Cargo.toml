@@ -45,7 +45,7 @@ toml = "1"
 clap = { version = "4", features = ["derive", "env"] }
 httpdate = "1"
 url = "2"
-pakrr = { path = "../pakrr", version = "9.0", default-features = false, features = [
+pakrr = { path = "../pakrr", version = "0.1", default-features = false, features = [
     "dht",
     "lmdb-cache",
 ] }

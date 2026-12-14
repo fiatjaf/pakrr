@@ -1611,7 +1611,7 @@ dependencies = [
 
 [[package]]
 name = "pakrr"
-version = "9.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -1686,7 +1686,7 @@ dependencies = [
 
 [[package]]
 name = "pakrr-js"
-version = "9.0.0"
+version = "0.1.0"
 dependencies = [
  "cfg_aliases",
  "console_error_panic_hook",
