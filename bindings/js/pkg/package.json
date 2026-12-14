@@ -1,7 +1,7 @@
 {
-  "name": "pakrr",
-  "description": "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over the nostrline DHT",
-  "version": "9.0.0",
+  "name": "@fiatjaf/pakrr",
+  "description": "pakrr with secp256k1",
+  "version": "0.1.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -22,7 +22,7 @@
   "module": "index.js",
   "types": "pakrr_js.d.ts",
   "sideEffects": false,
-  "homepage": "https://pkdns.net",
+  "homepage": "https://github.com/fiatjaf/pakrr",
   "publishConfig": {
     "access": "public"
   },
@@ -40,12 +40,12 @@
     "test:edge-cases": "node test/edge-cases.js"
   },
   "keywords": [
-    "pakrr",
+    "pkarr",
     "dht",
     "dns",
     "gateway",
     "identity",
-    "pkdns",
+    "nostr",
     "wasm",
     "webassembly",
     "browser",
