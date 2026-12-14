@@ -9,7 +9,7 @@ resolver = "3"
 version = "0.1.0"
 
 [workspace.dependencies]
-nostrline = { path = "../nostrline", default-features = false, features = ["async"] }
+nostrline = { git = "https://github.com/fiatjaf/nostrline", default-features = false, features = ["async"] }
 # rustls feature is needed for reqwest to work with HTTPS.
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 simple-dns = { version = "0.12" }
