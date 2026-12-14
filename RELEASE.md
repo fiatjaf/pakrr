@@ -94,8 +94,8 @@ can release `pakrr` 8.0.2, `pakrr-gateway` 3.0.0, and the npm package `pakrr`
 
 There is no changelog file. Publishing a `v*` tag triggers the release
 workflow, which validates the tag, publishes the npm package, and attaches
-gateway binary archives for Linux amd64/arm64, Windows amd64, and macOS
-amd64/arm64 to the GitHub release. The release notes list each package
+gateway binary archives for Linux amd64/arm64 and Windows amd64 to the
+GitHub release. The release notes list each package
 version.
 
 ### 5. Publish packages
@@ -115,8 +115,8 @@ automation token) before switching the workflow over to OIDC publishing. The
 name is currently unclaimed on the public registry.
 
 Release binaries are built natively, without `cross` or Docker: Linux amd64
-and arm64 on Ubuntu with musl, Windows amd64 on Windows with MinGW, and macOS
-arm64/amd64 on macOS. To build locally, install the target with
+and arm64 on Ubuntu with musl, and Windows amd64 on Windows with MinGW.
+To build locally, install the target with
 `rustup target add <target>` and run
 `.scripts/build-gateway-artifacts.sh <target> <platform>` on a compatible host.
 For example:

@@ -69,14 +69,6 @@ jobs:
             platform: windows-amd64
             os: windows-latest
             linker: cc
-          - target: aarch64-apple-darwin
-            platform: osx-arm64
-            os: macos-latest
-            linker: cc
-          - target: x86_64-apple-darwin
-            platform: osx-amd64
-            os: macos-latest
-            linker: cc
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
