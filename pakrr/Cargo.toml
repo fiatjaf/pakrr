@@ -19,7 +19,7 @@ categories = ["network-programming"]
 [dependencies]
 base32 = "0.5"
 base64 = { version = "0.23", optional = true }
-bech32 = "0.11"
+bech32 = "0.12"
 document-features = "0.2"
 k256 = { version = "0.14", default-features = false, features = ["schnorr", "std"] }
 serde = "1"
@@ -69,7 +69,7 @@ async-compat = { version = "0.2", optional = true }
 # Pinned: heed 0.22.1 uses `is_multiple_of` (stable in 1.87) without
 # declaring `rust-version = "1.87"`, so resolver 3 cannot exclude it.
 # Drop once heed declares its true MSRV or stops using 1.87-only APIs.
-heed = { version = "=0.22.0", default-features = false, optional = true }
+heed = { version = "=0.23.1", default-features = false, optional = true }
 byteorder = { version = "1", default-features = false, optional = true }
 page_size = { version = "0.6", optional = true }
 
