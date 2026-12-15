@@ -10,7 +10,7 @@ authors = [
 ]
 edition = "2021"
 description = "Public-Key Addressable Resource Records (Pakrr); publish and resolve DNS records over the nostrline DHT"
-homepage = "https://pkdns.net"
+homepage = "https://github.com/fiatjaf/pakrr"
 repository = "https://github.com/fiatjaf/pakrr"
 license = "MIT"
 keywords = ["nostrline", "dht", "dns", "decentralized", "identity"]

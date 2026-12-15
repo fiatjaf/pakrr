@@ -29,7 +29,7 @@ request_timeout_seconds = 2
 # Set a stable port (and public_ip when known) to expose a bootstrap node.
 bootstrap_node = false
 # Bootstrap nodes for the DHT. When omitted, defaults to
-# ["njump.me:6881", "cantillon.fiatjaf.com:6881"]. Set to an empty list to run
+# ["direct.njump.me:6881", "cantillon.fiatjaf.com:6881"]. Set to an empty list to run
 # a bootstrap node for an isolated network.
 # bootstrap = ["203.0.113.10:6881"]
 # Port to run the internal DHT node on.

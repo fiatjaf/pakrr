@@ -28,7 +28,7 @@ let client = Client::builder()
 
 // Custom gateways
 let client = Client::builder()
-    .gateways(&["https://pakrr.pubky.app", "https://my-gateway.example.com"])?
+    .gateways(&["https://pakrr.njump.me", "https://my-gateway.example.com"])?
     .build()?;
 
 // Start without either default backend, then enable only your gateways
@@ -39,7 +39,7 @@ let client = Client::builder()
 
 // Custom DHT bootstrap nodes
 let client = Client::builder()
-    .bootstrap(&["njump.me:6881"])
+    .bootstrap(&["direct.njump.me:6881"])
     .build()?;
 
 // Extend defaults with additional nodes

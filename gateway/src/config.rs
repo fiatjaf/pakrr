@@ -105,7 +105,7 @@ pub struct NostrlineConfig {
     pub bootstrap_node: bool,
     /// Bootstrap nodes for the DHT.
     ///
-    /// When `None`, the default secp256k1 nodes (`njump.me:6881` and
+    /// When `None`, the default secp256k1 nodes (`direct.njump.me:6881` and
     /// `cantillon.fiatjaf.com:6881`) are used. Set to an empty list to run a
     /// bootstrap node for an isolated network.
     #[serde(default)]

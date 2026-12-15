@@ -6,7 +6,7 @@ use std::{
 };
 
 /// Default bootstrap nodes for the secp256k1 DHT network.
-const DEFAULT_BOOTSTRAP_NODES: [&str; 2] = ["njump.me:6881", "cantillon.fiatjaf.com:6881"];
+const DEFAULT_BOOTSTRAP_NODES: [&str; 2] = ["direct.njump.me:6881", "cantillon.fiatjaf.com:6881"];
 
 /// Filters incoming DHT requests.
 pub trait RequestFilter: Debug + Send + Sync {
@@ -30,7 +30,7 @@ pub struct DhtConfig {
     pub public_ip: Option<Ipv4Addr>,
     /// DHT nodes used to bootstrap discovery.
     ///
-    /// When `None`, the default secp256k1 bootstrap nodes (`njump.me:6881`
+    /// When `None`, the default secp256k1 bootstrap nodes (`direct.njump.me:6881`
     /// and `cantillon.fiatjaf.com:6881`) are used.
     pub bootstrap: Option<Vec<SocketAddrV4>>,
     /// Local IPv4 address to bind the DHT socket to.
@@ -115,7 +115,7 @@ mod tests {
 
         assert_eq!(
             nostrline.bootstrap,
-            vec!["njump.me:6881", "cantillon.fiatjaf.com:6881"]
+            vec!["direct.njump.me:6881", "cantillon.fiatjaf.com:6881"]
         );
     }
 

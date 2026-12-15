@@ -11,7 +11,7 @@ edition = "2021"
 description = "Pakrr gateway (https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md)"
 default-run = "pakrr-gateway"
 license = "MIT"
-homepage = "https://pkdns.net"
+homepage = "https://github.com/fiatjaf/pakrr"
 repository = "https://github.com/fiatjaf/pakrr"
 keywords = ["pakrr", "gateway", "nostrline", "dht"]
 categories = ["network-programming"]
@@ -45,7 +45,7 @@ toml = "1"
 clap = { version = "4", features = ["derive", "env"] }
 httpdate = "1"
 url = "2"
-pakrr = { path = "../pakrr", version = "0.1", default-features = false, features = [
+pakrr = { path = "../pakrr", version = "0.1.1", default-features = false, features = [
     "dht",
     "lmdb-cache",
 ] }

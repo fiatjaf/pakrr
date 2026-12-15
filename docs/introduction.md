@@ -258,7 +258,8 @@ purpose-built clients.
 
 To explore Pakrr:
 
-- Try the [web demo](https://pkdns.net) to resolve records
+- Resolve records from a public gateway, such as `https://pakrr.njump.me/<npub>` or
+  `https://pakrr.fiatjaf.com/<npub>`
 - Read the [specification](../design/base.md) for implementation details
 - Check the [examples](../pakrr/examples/README.md) for code samples
 - Run the [`pakrr-gateway` binary](../gateway/README.md) to support UDP-restricted

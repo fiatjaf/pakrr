@@ -6,10 +6,10 @@ members = [
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 
 [workspace.dependencies]
-nostrline = { git = "https://github.com/fiatjaf/nostrline", default-features = false, features = ["async"] }
+nostrline = { git = "https://github.com/fiatjaf/nostrline", rev = "ff31f6b9c971c9b549eb91cc891b13c943acca32", default-features = false, features = ["async"] }
 # rustls feature is needed for reqwest to work with HTTPS.
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 simple-dns = { version = "0.12" }
