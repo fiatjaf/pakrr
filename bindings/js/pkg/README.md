@@ -1,20 +1,14 @@
 # Pakrr
 
-Pakrr is a fork of [pubky/pkarr](https://github.com/pubky/pkarr), adapted to
-secp256k1 (BIP340 x-only) keys and the
-[nostrline](https://github.com/fiatjaf/nostrline) DHT (like Mainline, but with secp256k1/Nostr keys).
+Pakrr is a fork of [pkarr](https://github.com/pubky/pkarr), adapted to secp256k1/Nostr keys and the [nostrline](https://github.com/fiatjaf/nostrline) DHT.
 
-Public-Key Addressable Resource Records for publishing and resolving DNS packets over [nostrline DHT](https://github.com/fiatjaf/nostrline)
-
-### 📦 Installation
-
-This package is generated via `wasm-pack` and includes TypeScript definitions.
+### Installation
 
 ```bash
 npm install pakrr
 ```
 
-### 🚀 Quick Start
+### Quick Start
 
 ```javascript
 const { Client, Keypair, ResolvePolicy, SignedPacket } = require('pakrr');
@@ -41,7 +35,7 @@ const resolved = await client.resolve(
 console.log('Records:', resolved?.records ?? 'No packet found');
 ```
 
-### 🏗️ API Overview
+### API Overview
 
 #### Core Classes
 
@@ -121,7 +115,7 @@ console.log(packet.records);
 JavaScript `Error` objects carrying a stable `code`, such as `NoResponses`,
 `NoUsableResponses`, or `InvalidSignedPacket`.
 
-### 🧪 Examples
+### Examples
 
 Run the example to see Pakrr in action:
 
@@ -129,11 +123,11 @@ Run the example to see Pakrr in action:
 npm run example          # Basic publish/resolve workflow
 ```
 
-### 🌐 Network Operations
+### Network Operations
 
 The client by **default** uses the following gateways:
-- `https://pakrr.pubky.app`
-- `https://pakrr.pubky.org`
+- `https://pakrr.fiatjaf.com`
+- `https://pakrr.njump.me`
 
 #### Custom Configuration
 
@@ -152,20 +146,3 @@ const { Client } = require('pakrr');
 const customGateways = ['http://localhost:15411'];
 const client = new Client(customGateways, 10000); // 10s timeout
 ```
-
-### 🧪 Testing and Examples
-
-To run tests and examples:
-
-```bash
-# Run tests. NOTE: Integration tests require a local pakrr-gateway server (see Custom Configuration above)
-cd pkg
-npm run test
-
-# Run examples
-npm run example
-```
-
-### 📄 License
-
-MIT License - see LICENSE file for details.

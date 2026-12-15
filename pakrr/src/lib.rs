@@ -28,7 +28,7 @@ pub const DEFAULT_MINIMUM_TTL: u32 = 300;
 /// Default maximum TTL: 24 hours.
 pub const DEFAULT_MAXIMUM_TTL: u32 = 24 * 60 * 60;
 /// Default [Gateways](https://github.com/fiatjaf/pakrr/blob/main/design/gateways.md).
-pub const DEFAULT_GATEWAYS: [&str; 2] = ["https://pakrr.pubky.app", "https://pakrr.pubky.org"];
+pub const DEFAULT_GATEWAYS: [&str; 2] = ["https://pakrr.njump.me", "https://pakrr.fiatjaf.com"];
 /// Gateway response header carrying the mutable item sequence number when the
 /// DHT has a newer mutable item that is not a valid signed packet for a key.
 pub const PAKRR_INVALID_SIGNED_PACKET_SEQ: &str = "Pakrr-Invalid-Signed-Packet-Seq";
